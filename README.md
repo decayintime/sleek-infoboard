@@ -4,7 +4,7 @@ A glassy, collapsible scene header for [Lumiverse](https://github.com/prolix-oc/
 
 ## Features
 
-- **Nine looks:** Circuit, Branch, Glass trace, Hairline, Signal path, Horizon, Orbit, Lock screen and Island.
+- **Eleven looks:** Circuit, Branch, Glass trace, Hairline, Signal path, Horizon, Orbit, Lock screen Island, Heart meter and Dashboard, with colour swatches.
 - **Board tab:** pick a look and preview it from the tabs, or from the board icon in the chat's top bar.
 - **Tap to open or close** each board.
 - **Automatic weather emoji**, with a moon for clear nights.
