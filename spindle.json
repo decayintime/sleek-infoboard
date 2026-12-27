@@ -1,10 +1,10 @@
 {
- "version": "1.5.0",
+ "version": "1.6.0",
  "name": "Sleek Infoboard",
  "identifier": "sleek_infoboard",
- "author": "you",
- "github": "https://github.com/YOURNAME/sleek-infoboard",
- "homepage": "https://github.com/YOURNAME/sleek-infoboard",
+ "author": "decayintime",
+ "github": "https://github.com/decayintime/sleek-infoboard",
+ "homepage": "https://github.com/decayintime/sleek-infoboard",
  "permissions": [
   "interceptor"
  ],

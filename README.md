@@ -1,2 +1,35 @@
-# hairline-infoboard
-Test tests no install yet
+# Sleek Infoboard
+
+A glassy, collapsible scene header for [Lumiverse](https://github.com/prolix-oc/Lumiverse). Time, weather, place, outfits, mood, bond and one private thought, tucked under your chapter title.
+
+## Features
+
+- **Eight looks:** Circuit, Branch, Glass trace, Hairline, Cassette, Dog tags, Case file and Ticket.
+- **Board tab:** pick a look and preview it from the tabs at the top.
+- **Tap to open or close** each board.
+- **Automatic weather emoji**, with a moon for clear nights.
+- **Built-in prompt:** nothing to paste, no regex scripts.
+
+## Install
+
+1. In Lumiverse, open **Extensions** and install from `https://github.com/decayintime/sleek-infoboard`
+2. Grant the `interceptor` permission.
+3. Enable the extension.
+
+Turn off any older infoboard prompt or regex so they don't clash.
+
+## How it works
+
+The extension asks the AI to start each reply with a short tag, then draws it as a board:
+
+```
+<infoboard name="Kai">14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"</infoboard>
+```
+
+The tag stays in the message text. Older `{...}` headers are not converted.
+
+## Troubleshooting
+
+- **No board:** edit the reply and look for `<infoboard`. If it's missing, check that the permission is granted and that the prompt breakdown lists **Infoboard header**.
+- **No Board tab:** check **Extension UI** in the Extensions panel and make sure it isn't hidden.
+- **Changes not showing:** tap **Update**, then **Restart**.
