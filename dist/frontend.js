@@ -30,13 +30,13 @@ const CSS = `
 .sib .sg-head{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:0 0 14px}.sib .sg-head>span{flex:1}.sib .sg-head i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--g);border:1px solid var(--e);font:normal 1.8em/1 sans-serif}.sib .sg-head b{font-size:1.55em}.sib .sg-head em{color:var(--l);font-style:normal;font-weight:600}.sib .sg-head u{text-decoration:none;font-size:1.3em;opacity:.7}
 .sib.signal .node{position:relative;padding:0 8px 0 30px;margin:0 8px}.sib.signal .node:before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:1.5px solid var(--l);opacity:.55}.sib.signal .node:after{content:'';position:absolute;left:-3px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--l);box-shadow:0 0 10px 3px var(--l)}
 .sib.signal .n1{padding:0 30px 0 8px;text-align:right}.sib.signal .n1:before{left:auto;right:0}.sib.signal .n1:after{left:auto;right:-3px}.sib.signal .n1 .chips{justify-content:flex-end}
-.sib .who{display:flex;gap:9px;align-items:center;margin-bottom:7px}.sib.signal .n1 .who{flex-direction:row-reverse}.sib .who i,.sib .line>i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--l);color:var(--l);font-style:normal}
+.sib .who{display:flex;gap:9px;align-items:center;margin-bottom:7px}.sib.signal .n1 .who{flex-direction:row-reverse}.sib .who i,.sib .line>i,.sib .note>i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--l);color:var(--l);font-style:normal}
 .sib.signal .card,.sib.orbit .card{background:var(--g);border:1px solid var(--e);border-radius:18px;padding:10px 14px}
-.sib .wire{position:relative;height:40px;margin:0 8px;opacity:.55}.sib .wire:before,.sib .wire:after{content:'';position:absolute;width:50%;height:20px;border:0 solid var(--l)}
+.sib .wire{position:relative;height:40px;margin:0 8px;opacity:.55}.sib .wire:before,.sib .wire:after{content:'';position:absolute;box-sizing:border-box;width:calc(50% + .5px);height:calc(50% + .75px);border:0 solid var(--l)}
 .sib .w1:before{left:0;top:0;border-width:0 0 1.5px 1.5px;border-radius:0 0 0 20px}.sib .w1:after{right:0;bottom:0;border-width:1.5px 1.5px 0 0;border-radius:0 20px 0 0}
 .sib .w2:before{right:0;top:0;border-width:0 1.5px 1.5px 0;border-radius:0 0 20px 0}.sib .w2:after{left:0;bottom:0;border-width:1.5px 0 0 1.5px;border-radius:20px 0 0 0}
-.sib .tape{display:block;width:100%;padding:0}.sib .tape svg{display:block;width:100%}.sib .tape .shell{fill:#1c0d13;stroke:#6d4654;stroke-width:2}.sib .tape .label{fill:#efe3e6}.sib .tape .stripe{fill:var(--l)}.sib .tape text{fill:#3a1220;font:10px sans-serif}.sib .tape text.big{font:700 22px sans-serif}
-.sib .tape .win,.sib .tape .gap{fill:#12070b}.sib .tape .gap{fill:#3d242d}.sib .tape .wound{fill:#4a2a22}.sib .tape .hub{fill:#eee;stroke:#1c0d13;stroke-width:2.5}.sib .tape .foot{fill:#2b151e;stroke:#6d4654}.sib .tape .screw{fill:#8d6a76}
+.sib .tape{display:flex;gap:12px;align-items:center;width:100%;padding:9px 11px;text-align:left;border-radius:16px;background:var(--g);border:1px solid var(--e)}.sib .tape>span{flex:1;min-width:0}.sib .tape svg{width:92px;flex:none}
+.sib .tape .shell{fill:#1c0d13;stroke:#6d4654}.sib .tape .label{fill:#efe3e6}.sib .tape .stripe{fill:var(--l)}.sib .tape .win{fill:#12070b}.sib .tape .hub{fill:#eee;stroke:#1c0d13;stroke-width:1.8}.sib .tape .foot{fill:#2b151e;stroke:#6d4654}
 .sib .tape[aria-expanded=true] .hub{animation:sib-spin 3s linear infinite}@keyframes sib-spin{to{transform:rotate(360deg)}}
 .sib .tracks>div{display:flex;gap:12px;padding:8px 6px;border-bottom:1px dashed var(--e)}.sib .tracks small{color:var(--l);font:1em monospace}
 .sib .dial{position:relative;width:130px;height:130px;margin:0 auto}.sib .dial.big{width:260px;height:260px}.sib .track{position:absolute;inset:12%;border:1px solid var(--e);border-radius:50%}
@@ -44,10 +44,11 @@ const CSS = `
 .sib .ring{position:absolute;inset:0;pointer-events:none;animation:sib-spin 36s linear infinite}.sib .sat{position:absolute;pointer-events:auto;translate:-50% -50%;width:58px;height:58px;border-radius:50%;font-size:.85em;background:#2a101b;color:#eee;border:1px solid var(--l);box-shadow:0 0 10px var(--l);animation:sib-spin 36s linear infinite reverse}.sib .sat[aria-pressed=true]{background:var(--l);color:#2a101b}
 .sib .s0{left:50%;top:12%}.sib .s1{left:83%;top:69%}.sib .s2{left:17%;top:69%}.sib .cap{text-align:center;opacity:.7;margin:4px 0 8px}
 .sib .clock{display:flex;flex-direction:column;align-items:center;width:100%;padding:4px}.sib .clock b{font-size:3.8em;font-weight:200;line-height:1.1}
-.sib .note{display:flex;gap:10px;margin-top:7px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.11);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:sib-drop .25s ease-out}.sib .note i{font-style:normal}.sib .note b{display:block}@keyframes sib-drop{from{opacity:0;transform:translateY(-10px)}}
-.sib .isle{display:flex;gap:10px;align-items:center;margin:0 auto;padding:7px 18px;border-radius:99px;background:#09050a;color:#f3e9ee;border:1px solid var(--e)}
-.sib .sheet{margin-top:6px;padding:10px 14px;border-radius:24px;background:rgba(9,5,10,.72);color:#f3e9ee;animation:sib-drop .25s ease-out}.sib .sheet>small{display:block;text-align:center;opacity:.6}.sib .line{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--e);margin-top:6px}.sib .line b{display:block}
+.sib .note{display:flex;gap:10px;margin-top:7px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.11);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:sib-drop .25s ease-out}.sib .note b{display:block}@keyframes sib-drop{from{opacity:0;transform:translateY(-10px)}}
+.sib .isle{display:flex;gap:10px;align-items:center;margin:0 auto;padding:7px 18px;border-radius:99px;background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.sib .sheet{margin-top:6px;padding:10px 14px;border-radius:24px;background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:sib-drop .25s ease-out}.sib .sheet>small{display:block;text-align:center;opacity:.6}.sib .line{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--e);margin-top:6px}.sib .line b{display:block}
 @media(prefers-reduced-motion:reduce){.sib *{animation:none!important}}
+.sib.circuit .head{border-radius:28px 28px 28px 0}.sib.circuit circle{fill:var(--l)}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
@@ -78,12 +79,9 @@ function special(d, style, open, tab, name) {
   if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(d.weather)}</em><small>📍 ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
     + (open ? who.map(([w, v], i) => `${i ? `<div class="wire w${i}"></div>` : ''}<div class="node n${i}"><div class="who"><i>${ini[i]}</i><b>${w}</b></div><div class="card">${v}</div></div>`).join('') : '')
   if (style === 'cassette') {
-    const cut = (v, m) => esc(v.length > m ? v.slice(0, m - 1) + '…' : v)
-    const reel = (x, r) => `<circle class="wound" cx="${x}" cy="102" r="${r}"/><g class="hub" style="transform-origin:${x}px 102px"><circle cx="${x}" cy="102" r="11"/><path d="M${x - 11} 102h22M${x} 91v22M${x - 8} 94l16 16M${x + 8} 94l-16 16"/></g>`
-    return btn('tape', `<svg viewBox="0 0 300 184"><rect class="shell" x="2" y="2" width="296" height="180" rx="14"/><rect class="label" x="18" y="16" width="264" height="126" rx="8"/><path class="stripe" d="M18 64h264v10H18zM18 130h264v5H18z"/>
-      <text class="big" x="30" y="42">${t}</text><text x="270" y="35" text-anchor="end">${cut(d.weather, 24)} ${wx}</text><text x="30" y="57">${cut(d.place, 40)}</text><text x="270" y="49" text-anchor="end">${esc(d.date)}</text>
-      <rect class="win" x="58" y="80" width="184" height="44" rx="22"/>${reel(86, 20)}${reel(214, 14)}<rect class="gap" x="124" y="90" width="52" height="24" rx="3"/><path class="foot" d="M70 182l12-32h136l12 32"/>
-      ${[[12, 12], [288, 12], [12, 172], [288, 172]].map(([x, y]) => `<circle class="screw" cx="${x}" cy="${y}" r="3.5"/>`).join('')}</svg>`)
+    const reel = x => `<g class="hub" style="transform-origin:${x}px 33px"><circle cx="${x}" cy="33" r="7"/><path d="M${x - 7} 33h14M${x} 26v14"/></g>`
+    return btn('tape', `<svg viewBox="0 0 100 64"><rect class="shell" x="1" y="1" width="98" height="62" rx="7"/><rect class="label" x="8" y="7" width="84" height="40" rx="4"/><path class="stripe" d="M8 13h84v5H8z"/><rect class="win" x="18" y="23" width="64" height="20" rx="10"/>${reel(31)}${reel(69)}<path class="foot" d="M24 63l5-11h42l5 11"/></svg>
+      <span><b>${t}</b> <small>${esc(d.date)}</small><br>${wx} ${esc(d.weather)}<br><small>${place}</small></span>`)
       + (open ? `<div class="tracks">${who.map(([w, v], i) => `<div><small>${['A1', 'A2', 'B1'][i]}</small><div><b>${w}</b><br>${v}</div></div>`).join('')}</div>` : '')
   }
   if (style === 'orbit') {
@@ -93,7 +91,7 @@ function special(d, style, open, tab, name) {
       <div class="cap">${esc(d.weather)} · ${place} · ${esc(d.date)}</div>${open ? `<div class="card">${who[tab][1]}</div>` : ''}`
   }
   if (style === 'lock') return btn('clock', `<small>${esc(d.date)}</small><b>${t}</b><span>${wx} ${esc(d.weather)}</span><small>${place}</small>`)
-    + (open ? who.map(([w, v], i) => `<div class="note"><i>${['👕', '🖤', '💬'][i]}</i><div><b>${w}</b>${v}</div></div>`).join('') : '')
+    + (open ? who.map(([w, v], i) => `<div class="note"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('') : '')
   return btn('isle', `<span>${wx}</span><b>${t}</b><span>${esc(d.weather.split(',')[0])}</span>`)
     + (open ? `<div class="sheet"><small>${esc(d.weather)} · ${place} · ${esc(d.date)}</small>${who.map(([w, v], i) => `<div class="line"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('')}</div>` : '')
 }
@@ -108,9 +106,9 @@ function render(d, style, open, tab, name) {
     <span class="sum">${emoji(d.weather, d.time)} ${esc(d.weather)}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
   let body = ''
   if (style === 'circuit') body = rows.map(([n, v], i) => {
-    const x = 26 - i * 10
+    const x = 26.5 - i * 10
     const rails = [16, 6].slice(i).map(r => `<i style="left:${r}px"></i>`).join('')
-    return `<div class="row">${rails}<svg viewBox="0 0 42 34"><path d="M${x} 0V16L${x + 10} 26H40"/><circle cx="39" cy="26" r="2.5"/></svg><div class="box"><div class="dim">${n}</div>${v}</div></div>`
+    return `<div class="row">${rails}<svg viewBox="0 0 42 34"><path d="M${x} 0V16L${x + 10} 26H42"/><circle cx="40" cy="26" r="2.5"/></svg><div class="box"><div class="dim">${n}</div>${v}</div></div>`
   }).join('')
   else if (style === 'branch') body = `<svg class="fork" viewBox="0 0 300 28" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M150 0V14M50 28V14H250V28M150 14V28"/></svg>
     <div class="tabs">${rows.map(([n], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div><div class="box">${rows[tab][1]}</div>`
