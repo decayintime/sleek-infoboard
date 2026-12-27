@@ -54,18 +54,39 @@ const CSS = `
 .sib.signal{position:relative;border-radius:32px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(7px) saturate(200%) brightness(1.12);backdrop-filter:blur(7px) saturate(200%) brightness(1.12);box-shadow:inset 2px 2px 3px rgba(255,255,255,.35),inset -2px -2px 3px rgba(255,255,255,.18),inset 0 0 26px rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.28)}
 .sib.signal:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.2),transparent 24%,transparent 72%,rgba(255,255,255,.1))}
 .sib.signal .card,.sib.signal .sg-head i{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.22);box-shadow:inset 1px 1px 2px rgba(255,255,255,.35),inset -1px -1px 2px rgba(255,255,255,.14)}
+.sib svg.wx.wx{position:static;display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;filter:drop-shadow(0 0 3px var(--l))}
+.sib svg.wx.wx *{fill:none;stroke:var(--l);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.sib svg.wx.wx .f{fill:var(--l);fill-opacity:.22}
+.sib .sg-head i svg.wx.wx{width:32px;height:32px}.sib .hz svg.wx.wx{width:18px;height:18px}.sib .core small svg.wx.wx{width:24px;height:24px}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
 `
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 
-function emoji(weather, time) {
+const CLOUD = '<path class="f" d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.600-1A4.500 4.500 0 0 1 17 18z"/>'
+const SMALL = '<path class="f" d="M7 15a3.500 3.500 0 0 1 0-7 5 5 0 0 1 9.500-.5 3.800 3.800 0 0 1 .5 7.500z"/>'
+const MOON = '<path class="f" d="M19 14.500A8 8 0 0 1 9.500 5a8 8 0 1 0 9.500 9.500z"/>'
+const ICONS = {
+  sun: '<circle class="f" cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.800 1.800M17.200 17.200L19 19M19 5l-1.800 1.800M6.800 17.200L5 19"/>',
+  moon: MOON + '<path d="M17 3v4M15 5h4"/>',
+  partly: '<circle cx="8" cy="8" r="3"/><path d="M8 2v1.500M2 8h1.500M3.800 3.800l1 1M12.200 3.800l-1 1"/><path class="f" d="M9 20a3.500 3.500 0 0 1 0-7 4.500 4.500 0 0 1 8.500.5 3.300 3.300 0 0 1 0 6.500z"/>',
+  cloud: CLOUD,
+  rain: SMALL + '<path d="M8 18l-1 3M13 18l-1 3M18 18l-1 3"/>',
+  storm: SMALL + '<path d="M13 14l-3 5h4l-2 4"/>',
+  snow: SMALL + '<path d="M8 19h.01M12 21h.01M16 19h.01M10 17h.01M14 17h.01"/>',
+  fog: SMALL + '<path d="M4 18h16M7 21h10"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
+  temp: '<path class="f" d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>',
+  pin: '<path class="f" d="M12 21s-6-5.500-6-11a6 6 0 0 1 12 0c0 5.500-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'
+}
+const svg = (k, extra = '') => `<svg class="wx" viewBox="0 0 24 24" ${extra}>${ICONS[k]}</svg>`
+
+function icon(weather, time, extra) {
   const h = parseInt(time, 10), night = h < 6 || h >= 20
-  const hit = [[/thunder|storm/, '⛈️'], [/snow|sleet|blizzard|hail|flurr/, '🌨️'], [/rain|drizzle|shower/, '🌧️'],
-    [/fog|mist|haze/, '🌫️'], [/partly|mostly (sunny|clear)/, night ? '☁️' : '⛅'], [/cloud|overcast/, '☁️'],
-    [/wind|breez|gale/, '💨'], [/sun|clear|hot/, night ? '🌙' : '☀️']].find(([r]) => r.test(weather.toLowerCase()))
-  return hit ? hit[1] : night ? '🌙' : '🌡️'
+  const hit = [[/thunder|storm/, 'storm'], [/snow|sleet|blizzard|hail|flurr/, 'snow'], [/rain|drizzle|shower/, 'rain'],
+    [/fog|mist|haze/, 'fog'], [/partly|mostly (sunny|clear)/, night ? 'cloud' : 'partly'], [/cloud|overcast/, 'cloud'],
+    [/wind|breez|gale/, 'wind'], [/sun|clear|hot/, night ? 'moon' : 'sun']].find(([r]) => r.test(weather.toLowerCase()))
+  return svg(hit ? hit[1] : night ? 'moon' : 'temp', extra)
 }
 
 function parse(text) {
@@ -76,18 +97,18 @@ function parse(text) {
 }
 
 function special(d, style, open, tab, name) {
-  const wx = emoji(d.weather, d.time), t = esc(d.time), place = esc(d.place), n = esc(name)
+  const wx = icon(d.weather, d.time), t = esc(d.time), place = esc(d.place), n = esc(name)
   const btn = (cls, html) => `<button class="${cls}" data-open aria-expanded="${open}">${html}</button>`
   const chips = v => `<div class="chips">${String(v || '').split(',').map(x => `<span>${esc(x.trim())}</span>`).join('')}</div>`
   const me = esc(d.user || 'User')
   const who = [[me, esc(d.mine)], [n, chips(d.mood) + esc(d.theirs)], ['Bond', chips(d.bond) + `<em>“${esc(d.thought)}”</em>`]]
   const ini = [me[0], n[0], '♥']
-  if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(d.weather)}</em><small>📍 ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
+  if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(d.weather)}</em><small>${svg('pin')} ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
     + (open ? who.map(([w, v], i) => `${i ? `<div class="wire w${i}"></div>` : ''}<div class="node n${i}"><div class="who"><i>${ini[i]}</i><b>${w}</b></div><div class="card">${v}</div></div>`).join('') : '')
   if (style === 'horizon') {
     const h = parseInt(d.time, 10) + parseInt(d.time.split(':')[1], 10) / 60, day = h >= 6 && h < 18, f = ((h + (day ? 18 : 6)) % 24) / 12
     const x = (1 - f) * (1 - f) * 16 + 2 * f * (1 - f) * 150 + f * f * 284, y = ((1 - f) * (1 - f) + f * f) * 72 - 2 * f * (1 - f) * 36
-    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y + 5}" text-anchor="middle">${wx}</text></svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
+    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><circle cx="${x}" cy="${y}" r="13"/>${icon(d.weather, d.time, `x="${x - 9}" y="${y - 9}" width="18" height="18"`)}</svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
       + (open ? `<div class="seg">${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${w}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
   }
   if (style === 'orbit') {
@@ -110,7 +131,7 @@ function render(d, style, open, tab, name) {
     [esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`],
     ['Bond', `<div class="dim">${esc(d.bond)}</div><em>“${esc(d.thought)}”</em>`]]
   const head = `<button class="head" data-open aria-expanded="${open}"><span class="time">${esc(d.time)}</span>
-    <span class="sum">${emoji(d.weather, d.time)} ${esc(d.weather)}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
+    <span class="sum">${icon(d.weather, d.time)} ${esc(d.weather)}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
   let body = ''
   if (style === 'circuit') body = rows.map(([n, v], i) => {
     const x = 26.5 - i * 10
