@@ -1,144 +1,114 @@
-const CSS = `:host{display:block!important;aspect-ratio:auto!important;height:auto!important}
-details{margin:6px 0;font-size:.86em;line-height:1.45;text-align:left}
-summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.13)}
-summary::-webkit-details-marker{display:none}
-b{font-weight:300;font-size:1.35em}.s{flex:1;min-width:0;opacity:.65}.p{opacity:.6;font-size:1.3em;font-weight:300}
-details[open] .p{transform:rotate(45deg)}
-.r{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.13)}
-.r small{width:52px;flex:none;opacity:.5;overflow-wrap:anywhere}.r div{flex:1;min-width:0}.d{opacity:.55}
-summary.h .p{margin-left:auto}
-.A{font-size:.86em;margin:6px 0}.A .h{display:flex;align-items:baseline;gap:10px;padding:8px 16px;border:1px solid rgba(255,255,255,.13);border-radius:99px}.A svg{display:block}
-.tabs{display:flex}.tabs button{flex:1;background:none;border:0;color:inherit;font:inherit;opacity:.55;cursor:pointer;padding:4px}.tabs button:before{content:'○';display:block}.tabs button.on{opacity:1}.tabs button.on:before{content:'◉'}
-.pane{margin-top:6px;padding:10px 14px;border:1px solid rgba(255,255,255,.13);border-radius:12px}
-.B summary{border:1px solid rgba(255,255,255,.13);border-radius:99px;padding:8px 16px}
-.B .r{position:relative;margin:8px 0 0 34px;padding:9px 12px;border:1px solid rgba(255,255,255,.13);border-radius:4px 14px}
-.B .r i{position:absolute;left:-30px;top:calc(50% - 14px);height:20px}.B .r svg{display:block;opacity:.6}
-.B .r:before{content:'';position:absolute;left:-30px;top:-9px;bottom:0;width:1px;background:currentColor;opacity:.35}.B .r:last-child:before{bottom:calc(50% + 14px)}`
+const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline' }
+const CSS = `
+.sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
+.sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.sib .box,.sib .head{background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sib .head{display:flex;width:100%;align-items:center;gap:12px;padding:9px 16px;border-radius:99px;text-align:left}
+.sib .time{font-size:1.45em;font-weight:300}.sib .sum{flex:1;min-width:0;opacity:.7}.sib .sum small{display:block;opacity:.75}
+.sib .dim{opacity:.6;font-size:.9em}.sib em{display:block}
+.sib select{display:block;margin:6px 0 0 auto;opacity:.5;font-size:.85em}.sib option{color:#000}
+.sib.circuit .row{position:relative;padding:8px 0 0 42px}
+.sib.circuit .box{padding:9px 13px;border-radius:4px 16px 4px 16px}
+.sib.circuit svg{position:absolute;left:0;top:0;width:42px;height:34px;fill:none;stroke:var(--l)}
+.sib.circuit i{position:absolute;top:0;bottom:0;width:1px;background:var(--l)}
+.sib.branch .fork{display:block;width:100%;height:28px;fill:none;stroke:var(--l);opacity:.7}
+.sib.branch .tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+.sib.branch .tabs button:before{content:'';display:block;width:11px;height:11px;margin:0 auto 4px;border:1px solid var(--l);border-radius:50%}
+.sib.branch .tabs [aria-pressed=true]:before{background:var(--l);box-shadow:0 0 8px var(--l)}
+.sib.branch .box{margin-top:8px;padding:10px 16px;border-radius:16px}
+.sib.glass .box{margin-top:6px;padding:8px 16px 12px;border-radius:18px}
+.sib.glass .row{position:relative;margin-left:6px;padding:6px 0 6px 22px;border-left:1px solid var(--l)}
+.sib.glass .row:nth-child(2){margin-left:18px}
+.sib.glass .row:before{content:'';position:absolute;left:-4px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--l);box-shadow:0 0 8px var(--l)}
+.sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
+.sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
+.sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
+`
+const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 
-const WEATHER = [[/snow|sleet|blizzard|hail/, '❄️'], [/thunder|storm/, '⛈️'], [/rain|drizzl|shower/, '🌧️'], [/fog|mist|haz/, '🌫️'], [/wind|breez/, '🌬️'], [/partly|scattered/, '⛅'], [/cloud|overcast/, '☁️'], [/clear|sun|fair/, '☀️']]
-
-function icon(weather, time) {
-  const hit = WEATHER.find(([re]) => re.test(weather.toLowerCase()))
-  if (!hit) return '🌡️'
-  const h = parseInt(time, 10)
-  return hit[1] === '☀️' && (h >= 19 || h < 6) ? '🌙' : hit[1]
+function emoji(weather, time) {
+  const h = parseInt(time, 10), night = h < 6 || h >= 20
+  const hit = [[/thunder|storm/, '⛈️'], [/snow|sleet|blizzard|hail|flurr/, '🌨️'], [/rain|drizzle|shower/, '🌧️'],
+    [/fog|mist|haze/, '🌫️'], [/partly|mostly (sunny|clear)/, night ? '☁️' : '⛅'], [/cloud|overcast/, '☁️'],
+    [/wind|breez|gale/, '💨'], [/sun|clear|hot/, night ? '🌙' : '☀️']].find(([r]) => r.test(weather.toLowerCase()))
+  return hit ? hit[1] : night ? '🌙' : '🌡️'
 }
 
-function el(tag, cls, text) {
-  const n = document.createElement(tag)
-  if (cls) n.className = cls
-  if (text) n.textContent = text
-  return n
+function parse(text) {
+  const p = text.trim().replace(/^\{|\}$/g, '').split('|').map(s => s.trim())
+  if (p.length < 9) return null
+  const [time, date, weather, place, mine, mood, theirs, bond] = p
+  return { time, date, weather, place, mine, mood, theirs, bond, thought: p.slice(8).join('|').replace(/^["“]|["”]$/g, '') }
 }
 
-function build(raw, style) {
-  const f = raw.trim().replace(/^\{|\}$/g, '').split('|').map((s) => s.trim())
-  if (f.length < 9) return el('div', 'd', raw)
-  const [time, date, weather, place, mine, mood, theirs, stage, ...rest] = f
-  const named = mood.match(/^([^:]+):\s*(.*)$/)
-  const groups = [
-    ['You', [[mine]]],
-    [named ? named[1] : 'Them', [[named ? named[2] : mood, 'd'], [theirs]]],
-    ['Bond', [[stage, 'd'], [rest.join('|').replace(/^["“]|["”]$/g, '')], [`${date} · ${weather}`, 'd']]],
-  ]
-  const fill = (box, lines) => lines.forEach(([text, cls]) => box.append(el('div', cls, text)))
-  const head = el(style === 'A' ? 'div' : 'summary', 'h')
-  head.title = date
-  head.append(el('b', '', time), el('span', 's', `${icon(weather, time)} ${weather.split(',')[0]} · ${place}`))
-  if (style !== 'A') head.append(el('span', 'p', '+'))
-  if (style === 'A') {
-    const root = el('div', 'A'), tabs = el('div', 'tabs'), pane = el('div', 'pane')
-    const art = el('div')
-    art.innerHTML = '<svg viewBox="0 0 300 40" width="100%" fill="none" stroke="currentColor" opacity=".45"><path d="M150 0V12H50V36M150 12V36M150 12H250V36"/></svg>'
-    pane.hidden = true
-    let open = -1
-    groups.forEach(([label, lines], i) => {
-      const t = el('button', '', label)
-      t.type = 'button'
-      t.onclick = () => {
-        open = open === i ? -1 : i
-        ;[...tabs.children].forEach((c, n) => c.classList.toggle('on', n === open))
-        pane.hidden = open < 0
-        pane.replaceChildren()
-        if (open >= 0) fill(pane, lines)
-      }
-      tabs.append(t)
-    })
-    root.append(head, art, tabs, pane)
-    return root
+function render(d, style, open, tab, name) {
+  const rows = [
+    ['You', esc(d.mine)],
+    [esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`],
+    ['Bond', `<div class="dim">${esc(d.bond)}</div><em>“${esc(d.thought)}”</em>`]]
+  const head = `<button class="head" data-open aria-expanded="${open}"><span class="time">${esc(d.time)}</span>
+    <span class="sum">${emoji(d.weather, d.time)} ${esc(d.weather)}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
+  let body = ''
+  if (style === 'circuit') body = rows.map(([n, v], i) => {
+    const x = 26 - i * 10
+    const rails = [16, 6].slice(i).map(r => `<i style="left:${r}px"></i>`).join('')
+    return `<div class="row">${rails}<svg viewBox="0 0 42 34"><path d="M${x} 0V16L${x + 10} 26H40"/><circle cx="39" cy="26" r="2.5"/></svg><div class="box"><div class="dim">${n}</div>${v}</div></div>`
+  }).join('')
+  else if (style === 'branch') body = `<svg class="fork" viewBox="0 0 300 28" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M150 0V14M50 28V14H250V28M150 14V28"/></svg>
+    <div class="tabs">${rows.map(([n], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div><div class="box">${rows[tab][1]}</div>`
+  else {
+    const list = rows.map(([n, v]) => `<div class="row"><b>${n}</b><div>${v}</div></div>`).join('')
+    body = style === 'glass' ? `<div class="box">${list}</div>` : list
   }
-  const box = el('details', style)
-  box.append(head)
-  groups.forEach(([label, lines]) => {
-    const r = el('div', 'r'), inner = el('div')
-    fill(inner, lines)
-    r.append(el('small', '', label), inner)
-    if (style === 'B') {
-      const t = el('i')
-      t.innerHTML = '<svg width="30" height="20" fill="none" stroke="currentColor"><path d="M.5 0L14 14H26"/><circle cx="26" cy="14" r="2.5" fill="currentColor"/></svg>'
-      r.append(t)
-    }
-    box.append(r)
-  })
-  return box
+  const pick = `<select aria-label="Infoboard style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}"${k === style ? ' selected' : ''}>${v}</option>`).join('')}</select>`
+  return `<div class="sib ${style}">${head}${open ? body + pick : ''}</div>`
 }
-
-const saved = () => { try { return localStorage.getItem('hairline-style') || 'C' } catch { return 'C' } }
 
 export function setup(ctx) {
-  if (!((ctx.host?.capabilities?.['message-tag-display-slot-v1'] ?? 0) >= 1)) {
-    console.warn('Hairline Infoboard: update Lumiverse (needs message-tag-display-slot-v1)')
-    return () => {}
-  }
   const boards = new Map()
-  let style = saved()
-  const panel = ctx.ui?.mount?.('settings_extensions')
-  if (panel) {
-    const wrap = el('div'), names = { A: 'A · branching nodes', B: 'B · circuit traces', C: 'C · hairlines' }
-    wrap.append(el('div', '', 'Hairline Infoboard style'))
-    for (const [k, name] of Object.entries(names)) {
-      const b = el('button', '', name)
-      b.type = 'button'
-      b.style.cssText = 'margin:4px 6px 4px 0;padding:6px 10px;border-radius:8px;cursor:pointer'
-      b.dataset.k = k
-      b.setAttribute('aria-pressed', String(k === style))
-      b.style.opacity = k === style ? '1' : '.5'
-      b.onclick = () => {
-        style = k
-        try { localStorage.setItem('hairline-style', k) } catch {}
-        for (const c of wrap.querySelectorAll('button')) {
-          c.style.opacity = c.dataset.k === k ? '1' : '.5'
-          c.setAttribute('aria-pressed', String(c.dataset.k === k))
-        }
-        mount()
-      }
-      wrap.append(b)
-    }
-    panel.append(wrap)
+  let style = 'circuit'
+  try { const s = localStorage.getItem('sib-style'); if (STYLES[s]) style = s } catch {}
+  const removeStyle = ctx.dom.addStyle(CSS)
+
+  const draw = b => { if (b.el) b.el.innerHTML = render(b.data, style, b.open, b.tab, b.name) }
+  function mount(id, b) {
+    const bubble = ctx.dom.findMessageElement(id)
+    if (!bubble || (b.el && bubble.contains(b.el))) return
+    if (b.el) ctx.dom.uninject(b.el)
+    b.el = ctx.dom.inject(bubble, '<div></div>', 'afterbegin')
+    b.el.addEventListener('click', e => {
+      const t = e.target.closest('button')
+      if (!t) return
+      e.stopPropagation()
+      if (t.dataset.tab) b.tab = +t.dataset.tab
+      else b.open = !b.open
+      draw(b)
+    })
+    b.el.addEventListener('change', e => {
+      style = e.target.value
+      try { localStorage.setItem('sib-style', style) } catch {}
+      boards.forEach(draw)
+    })
+    draw(b)
   }
-  const mount = () => {
-    for (const a of document.querySelectorAll('[data-spindle-tag-display-key^="ib-"]')) {
-      const key = a.getAttribute('data-spindle-tag-display-key')
-      const root = a.shadowRoot || a.attachShadow({ mode: 'open' })
-      if (root.ibKey === key + style || !boards.has(key)) continue
-      root.ibKey = key + style
-      root.replaceChildren(el('style', '', CSS), build(boards.get(key), style))
-    }
-  }
-  const watch = new MutationObserver(mount)
-  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-spindle-tag-display-key'] })
-  const off = ctx.messages.registerTagInterceptor({
-    tagName: 'infoboard',
-    removeFromMessage: true,
-    displaySlot: ({ content }) => {
-      let h = 0
-      for (const c of content) h = (h * 31 + c.charCodeAt(0)) | 0
-      const key = 'ib-' + (h >>> 0)
-      boards.set(key, content)
-      queueMicrotask(mount)
-      return { key, aspectRatio: 8 }
-    },
-  }, () => {})
-  mount()
-  return () => { off(); watch.disconnect(); boards.clear(); panel?.replaceChildren() }
+
+  const off = ctx.messages.registerTagInterceptor({ tagName: 'infoboard', removeFromMessage: true }, p => {
+    const data = parse(p.content)
+    if (!data || p.isUser || !p.messageId) return
+    const b = boards.get(p.messageId) || { open: false, tab: 1 }
+    b.data = data
+    b.name = p.attrs.name || 'Them'
+    boards.set(p.messageId, b)
+    mount(p.messageId, b)
+    draw(b)
+  })
+  let queued = false
+  const watch = new MutationObserver(() => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => { queued = false; boards.forEach((b, id) => mount(id, b)) })
+  })
+  watch.observe(document.body, { childList: true, subtree: true })
+
+  return () => { off(); watch.disconnect(); removeStyle(); ctx.dom.cleanup() }
 }

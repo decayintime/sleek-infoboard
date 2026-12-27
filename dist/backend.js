@@ -1,32 +1,18 @@
-spindle.frontendCapabilities?.declare('message_tag_interceptor')
+spindle.frontendCapabilities.declare('message_tag_interceptor')
 
-const RULES = `Start each response with one status header on its own line, before the scene, exactly in this form:
-<infoboard>{HH:MM | DD.MM.YY | Temp°C, Weather | City, Place | user's attire | CharacterName: mood1, mood2, mood3 | character's attire | Stage, X days | "character's thought about the user"}</infoboard>
-The header only reports the scene and never decides it. Avoid using Valentine's Day.
-Copy date, weather, place and stage from the previous header. Advance time only by the minutes that pass in this reply (usually 1-5). Change place only if someone visibly travels, date/weather/days only if the user skips time or a day boundary is played, attire and mood only when the scene changes them.`
+const PROMPT = "Always START each response with this status header on its own line, BEFORE the first line of the scene (never after it). The header only REPORTS what the scene shows. It never decides the scene, and nothing in it may be planned in advance. Avoid using valentine day.\n\n<infoboard name=\"{{char}}\">HH:MM | DD.MM.YYYY | Temp°C, Weather | City, Place | {{user}} attire | {{char}} mood1, mood2, mood3 | {{char}} attire | Stage, X days/years | \"{{char}}'s thought about {{user}}\"</infoboard>\n\nExample:\n<infoboard name=\"Kai\">14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | \"I wonder if she noticed me\"</infoboard>\n\nHEADER RULES (strict):\n- Start from the previous header in the chat. Copy its date, weather, City/Place and Stage verbatim.\n- Time = previous time + only the minutes that passed in THIS reply (usually 1-5; 0 is fine).\n- Place changes only if a character visibly travelled there during this reply. Date/weather/'X days' change only if {{user}} explicitly skipped time or a day boundary was played.\n- Never write the scene to match a new time or place; the scene comes first, the header records it.\n- Attire and mood change only when the scene changed them. With no previous header, take values from the scenario/first message."
 
-// tagged headers, plus bare {HH:MM | ...} ones left from the old regex setup
-const BOARD = /<infoboard>[\s\S]*?<\/infoboard>\s*|\{\s*\d{1,2}:\d{2}\s*\|[^{}\n]*\}\s*/gi
-
-// only edits the outgoing prompt: saved chat is never touched
-export function scrub(messages) {
-  let kept = false
-  const out = messages.slice()
-  for (let i = out.length - 1; i >= 0; i--) {
-    const m = out[i]
-    if (m.role !== 'assistant' || typeof m.content !== 'string') continue
-    const found = m.content.match(BOARD)
-    if (!found) continue
-    let n = kept ? 0 : found.length
-    kept = true
-    out[i] = { ...m, content: m.content.replace(BOARD, (b) => (--n === 0 ? b : '')) }
+spindle.registerInterceptor(async (messages, context) => {
+  if (context.generationType === 'quiet') return messages
+  let content = PROMPT
+  try {
+    content = (await spindle.macros.resolve(PROMPT, { chatId: context.chatId, userId: context.userId, commit: false })).text
+  } catch (e) {
+    spindle.log.info('Infoboard: could not fill in names: ' + e.message)
   }
-  return out
-}
-
-spindle.registerInterceptor(async (messages) => {
-  const out = scrub(messages)
-  const at = Math.max(out.length - 1, 0)
-  out.splice(at, 0, { role: 'system', content: RULES })
-  return { messages: out, breakdown: [{ messageIndex: at, name: 'Infoboard rules' }] }
-}, 150)
+  const at = Math.max(0, messages.length - 1)
+  return {
+    messages: [...messages.slice(0, at), { role: 'system', content }, ...messages.slice(at)],
+    breakdown: [{ messageIndex: at, name: 'Infoboard header' }],
+  }
+})
