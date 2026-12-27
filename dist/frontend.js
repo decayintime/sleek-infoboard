@@ -1,11 +1,12 @@
-const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', signal: 'Signal path', horizon: 'Horizon', orbit: 'Orbit', lock: 'Lock screen', island: 'Island' }
+const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', signal: 'Signal path', horizon: 'Horizon', orbit: 'Orbit', lock: 'Lock screen', island: 'Island', heart: 'Heart meter', dash: 'Dashboard' }
 const CSS = `
 .sib-btn{position:fixed;z-index:40;width:34px;height:34px;background:none;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.sib-btn[hidden],.sib-menu[hidden]{display:none}
 .sib-menu{position:fixed;top:52px;right:8px;z-index:1000;width:min(330px,calc(100vw - 16px));max-height:68vh;overflow-y:auto;border-radius:20px;background:rgba(30,14,22,.62);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.18);color:#eee}
+.sib-colours{display:flex;gap:7px;align-items:center;margin-bottom:9px}.sib-colours button{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid transparent;color:#2a101b;font-size:11px;cursor:pointer}.sib-colours [aria-pressed=true]{border-color:#fff}.sib-colours input{width:30px;height:24px;padding:0;border:0;background:none}
 .sib-pick{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
 .sib-pick button{font:inherit;font-size:.76em;line-height:1.3;color:inherit;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);border-radius:99px;padding:3px 10px;cursor:pointer}
 .sib-pick [aria-pressed=true]{border-color:var(--lumiverse-accent,#ff9ec0);color:var(--lumiverse-accent,#ff9ec0)}
-.sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
+.sib{--l:var(--sib-accent,var(--lumiverse-accent,#ff9ec0));--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
 .sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sib .box,.sib .head{background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .sib .head{display:flex;width:100%;align-items:center;gap:12px;padding:9px 16px;border-radius:99px;text-align:left}
@@ -36,7 +37,7 @@ const CSS = `
 .sib .w1:before{left:0;top:0;border-width:0 0 1.5px 1.5px;border-radius:0 0 0 20px}.sib .w1:after{right:0;bottom:0;border-width:1.5px 1.5px 0 0;border-radius:0 20px 0 0}
 .sib .w2:before{right:0;top:0;border-width:0 1.5px 1.5px 0;border-radius:0 0 20px 0}.sib .w2:after{left:0;bottom:0;border-width:1.5px 0 0 1.5px;border-radius:20px 0 0 0}
 @keyframes sib-spin{to{transform:rotate(360deg)}}
-.sib .hz{display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 10px;border-radius:20px;background:var(--g);border:1px solid var(--e)}.sib .hz svg{width:100%;fill:none}.sib .hz .arc{stroke:var(--l);stroke-dasharray:2 5}.sib .hz .land{stroke:var(--e)}.sib .hz circle{fill:rgba(255,255,255,.1);stroke:var(--l)}.sib .hz text{fill:#fff;font-size:14px}.sib .hz b{font-size:1.7em;font-weight:300;margin-top:-18px}
+.sib .hz{display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 10px;border-radius:20px;background:var(--g);border:1px solid var(--e)}.sib .hz svg{width:100%;fill:none}.sib .hz .arc{stroke:var(--l);stroke-dasharray:2 5}.sib .hz .land{stroke:var(--e)}.sib .hz circle{fill:rgba(255,255,255,.1);stroke:var(--l)}.sib .hz text{fill:#fff;font-size:14px}.sib .hz b{font-size:1.7em;font-weight:300;margin-top:6px}
 .sib .seg{display:flex;gap:4px;margin:6px 0;padding:3px;border-radius:99px;border:1px solid var(--e)}.sib .seg button{flex:1;padding:4px;border-radius:99px}.sib .seg [aria-pressed=true]{background:rgba(255,255,255,.13)}
 .sib.horizon .card{background:var(--g);border:1px solid var(--e);border-radius:18px;padding:10px 14px}
 .sib .dial{position:relative;width:130px;height:130px;margin:0 auto}.sib .dial.big{width:260px;height:260px}.sib .track{position:absolute;border:1px solid var(--e);border-radius:50%}
@@ -58,6 +59,15 @@ const CSS = `
 .sib svg.wx.wx *{fill:none;stroke:var(--l);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.sib svg.wx.wx .f{fill:var(--l);fill-opacity:.22}
 .sib .sg-head i svg.wx.wx{width:32px;height:32px}.sib .hz svg.wx.wx{width:18px;height:18px}.sib .core small svg.wx.wx{width:24px;height:24px}
 .sib .hz .orb{offset-path:path('M16 72Q150 -36 284 72');offset-rotate:0deg;animation:sib-glide 2.2s ease-in-out both}@keyframes sib-glide{from{offset-distance:0%}}
+.sib.orbit .card,.sib.horizon .card,.sib.branch .box{text-align:center}.sib.orbit .chips,.sib.horizon .chips{justify-content:center}
+.sib .dial:not(.big) .core{inset:12%}
+.sib .tile{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border-radius:18px;background:var(--g);border:1px solid var(--e);text-align:center}.sib .tile>b{display:block;margin-bottom:4px}
+.sib .tile.top{display:flex;gap:12px;align-items:center;text-align:left;margin:0}.sib .tile.top b{font-size:1.4em}.sib .top svg.wx.wx{width:34px;height:34px}.sib .tile .chips{justify-content:center}
+.sib .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sib .grid.two{grid-template-columns:1fr 1fr}
+.sib .hearts{display:flex;justify-content:center;gap:3px;margin-bottom:4px}.sib .hearts i{position:relative;width:21px;height:19px}.sib .hearts svg{width:21px;height:19px;fill:rgba(255,255,255,.1);stroke:#5a1f2b;stroke-width:1.8}.sib .hearts u{position:absolute;left:0;top:0;height:100%;overflow:hidden}.sib .hearts u svg{fill:#ff5d73}
+.sib .m0{--c:var(--l)}.sib .m1{--c:#9fc8ff}.sib .m2{--c:#ffb86b}
+.sib .meter{display:flex;flex-wrap:wrap;justify-content:space-between;margin:5px 0}.sib .meter s{width:100%;height:9px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.sib .meter u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.15),var(--c));box-shadow:0 0 8px var(--c)}
+.sib .gauge s{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 4px;border-radius:50%;text-decoration:none;background:conic-gradient(var(--c) calc(var(--v)*1%),rgba(255,255,255,.1) 0)}.sib .gauge s span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#24101a;color:#fff}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
@@ -116,9 +126,20 @@ function special(d, style, open, tab, name) {
     return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><g class="orb" style="${go}"><circle r="13"/>${icon(d.weather, d.time, 'x="-9" y="-9" width="18" height="18"')}</g></svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
       + (open ? `<div class="seg">${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${w}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
   }
+  if (style === 'heart' || style === 'dash') {
+    const st = d.stats || [], names = ['Affection', 'Trust', 'Tension'], val = i => st[i] == null ? '–' : st[i] + '%'
+    const path = '<svg viewBox="0 0 24 22"><path d="M12 21C5 16 1.500 12.500 1.500 7.500A5.500 5.500 0 0 1 12 5a5.500 5.500 0 0 1 10.500 2.500C22.500 12.500 19 16 12 21z"/></svg>'
+    const hearts = `<span class="hearts">${[...Array(10)].map((_, i) => `<i>${path}<u style="width:${Math.max(0, Math.min(1, (st[0] || 0) / 10 - i)) * 100}%">${path}</u></i>`).join('')}</span>`
+    const note = st[0] == null ? '<small class="dim">Meters fill in from your next reply</small>' : ''
+    const head = btn('tile top', `<span>${icon(d.weather, d.time)}</span><span><b>${t}</b> <small>${esc(d.date)}</small><br><small>${esc(d.weather)} · ${place}</small></span>`)
+    if (style === 'heart') return head + `<div class="tile">${hearts}<div class="dim">${esc(d.bond)} · ${val(0)}</div>${note}</div>`
+      + (open ? `<div class="tile">${names.map((k, i) => `<div class="meter m${i}"><span>${k}</span><span>${val(i)}</span><s><u style="width:${st[i] || 0}%"></u></s></div>`).join('')}</div>${who.map(([w, v]) => `<div class="tile"><b>${w}</b>${v}</div>`).join('')}` : '')
+    return head + (open ? `<div class="grid">${names.map((k, i) => `<div class="tile gauge m${i}"><s style="--v:${st[i] || 0}"><span>${val(i)}</span></s><small>${k}</small></div>`).join('')}</div>
+      <div class="tile">${hearts}${note}</div><div class="grid two">${who.slice(0, 2).map(([w, v]) => `<div class="tile"><b>${w}</b>${v}</div>`).join('')}</div><div class="tile"><b>Bond</b>${who[2][1]}</div>` : '')
+  }
   if (style === 'orbit') {
     const spin = [[14, 31, ''], [23, 39, 'reverse'], [34, 46, '']]
-    return `<div class="dial${open ? ' big' : ''}">${(open ? spin : [[0, 40]]).map(([, r]) => `<div class="track" style="inset:${50 - r}%"></div>`).join('')}${btn('core', `<b>${t}</b><small>${wx}</small>`)}
+    return `<div class="dial${open ? ' big' : ''}">${(open ? spin : [[0, 48]]).map(([, r]) => `<div class="track" style="inset:${50 - r}%"></div>`).join('')}${btn('core', `<b>${t}</b><small>${wx}</small>`)}
       ${open ? who.map(([w], i) => { const [sec, r, dir] = spin[i], at = `-${(Date.now() / 1000 % sec).toFixed(2)}s`, back = dir ? 'normal' : 'reverse'
         return `<div class="ring" style="animation-duration:${sec}s;animation-direction:${dir || 'normal'};animation-delay:${at};rotate:${i * 120}deg"><button class="sat" style="top:${50 - r}%;rotate:${-i * 120}deg;animation-duration:${sec}s;animation-direction:${back};animation-delay:${at}" data-tab="${i}" aria-pressed="${i === tab}">${w.split(' ')[0]}</button></div>` }).join('') : ''}</div>
       <div class="cap">${esc(d.weather)} · ${place} · ${esc(d.date)}</div>${open ? `<div class="card">${who[tab][1]}</div>` : ''}`
@@ -130,7 +151,7 @@ function special(d, style, open, tab, name) {
 }
 
 function render(d, style, open, tab, name) {
-  if (['signal', 'horizon', 'orbit', 'lock', 'island'].includes(style)) return `<div class="sib ${style}">${special(d, style, open, tab, name)}</div>`
+  if (['signal', 'horizon', 'orbit', 'lock', 'island', 'heart', 'dash'].includes(style)) return `<div class="sib ${style}">${special(d, style, open, tab, name)}</div>`
   const rows = [
     [esc(d.user || 'User'), esc(d.mine)],
     [esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`],
@@ -205,15 +226,24 @@ export function setup(ctx) {
   }
   const sample = parse('14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"')
   sample.user = user
+  sample.stats = [64, 52, 28]
   let tab = null, previewTab = 1, previewOpen = true
+  const COLORS = { Theme: '', Rose: '#ff9ec0', Cherry: '#ff5d73', Lavender: '#c4a7ff', Ice: '#8fd3ff', Mint: '#8fe3bd', Gold: '#f2c879' }
+  let colour = ''
+  try { colour = localStorage.getItem('sib-colour') || '' } catch {}
+  const tint = c => c ? document.documentElement.style.setProperty('--sib-accent', c) : document.documentElement.style.removeProperty('--sib-accent')
+  tint(colour)
+  const swatches = () => `<div class="sib-colours">${Object.entries(COLORS).map(([n, c]) => `<button data-colour="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === colour}" style="background:${c || 'var(--lumiverse-accent,#ff9ec0)'}">${c ? '' : 'T'}</button>`).join('')}<input type="color" aria-label="Custom colour" value="${colour || '#ff9ec0'}"></div>`
+  const setColour = c => { colour = c; tint(c); save('sib-colour', c) }
   function panel() {
     const last = [...boards.values()].pop()
-    return `<div style="padding:14px"><div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
+    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
   }
   function pick(e) {
     e.stopPropagation()
     const t = e.target.closest('button')
-    if (t?.dataset.style) { previewOpen = t.dataset.style !== 'lock'; setStyle(t.dataset.style) }
+    if (t && 'colour' in t.dataset) { setColour(t.dataset.colour); paint() }
+    else if (t?.dataset.style) { previewOpen = t.dataset.style !== 'lock'; setStyle(t.dataset.style) }
     else if (t && 'open' in t.dataset) { previewOpen = !previewOpen; paint() }
     else if (t?.dataset.tab) { previewTab = +t.dataset.tab; paint() }
   }
@@ -222,6 +252,7 @@ export function setup(ctx) {
   btn.type = 'button'; btn.className = 'sib-btn'; btn.title = 'Infoboard look'; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M7 13h10M7 17h6"/></svg>'
   menu.className = 'sib-menu'; menu.hidden = true
   menu.addEventListener('click', pick)
+  menu.addEventListener('change', e => { if (e.target.type === 'color') { setColour(e.target.value); paint() } })
   btn.addEventListener('click', e => { e.stopPropagation(); askName(); menu.hidden = !menu.hidden; paint() })
   const close = () => { menu.hidden = true }
   document.addEventListener('click', close)
@@ -271,6 +302,7 @@ export function setup(ctx) {
   try {
     tab = ctx.ui.registerDrawerTab({ id: 'looks', title: 'Infoboard', shortName: 'Board' })
     tab.root.addEventListener('click', pick)
+    tab.root.addEventListener('change', e => { if (e.target.type === 'color') { setColour(e.target.value); paint() } })
     tab.onActivate?.(paint)
     paint()
   } catch (e) { console.warn('Infoboard tab failed', e) }
@@ -281,6 +313,7 @@ export function setup(ctx) {
     const b = boards.get(p.messageId) || { open: opened.has(p.messageId), tab: 1 }
     if (p.chatId && p.chatId !== asked) { asked = p.chatId; ctx.sendToBackend({ type: 'name', chatId: p.chatId }) }
     const before = JSON.stringify([b.data, b.name])
+    data.stats = ['affection', 'trust', 'tension'].map(k => { const n = parseInt(p.attrs[k], 10); return isNaN(n) ? null : Math.max(0, Math.min(100, n)) })
     data.user = p.attrs.user && !p.attrs.user.includes('{{') ? p.attrs.user : user
     b.data = data
     b.name = p.attrs.name || 'Them'
