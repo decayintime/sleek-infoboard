@@ -1,11 +1,12 @@
 const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', cassette: 'Cassette', tags: 'Dog tags', file: 'Case file', ticket: 'Ticket' }
 const CSS = `
 .sib-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:none;border:0;color:var(--lumiverse-text-muted,#ccc);cursor:pointer}
-.sib-btn.float{position:fixed;top:56px;right:8px;z-index:50}
-.sib-menu{position:fixed;top:96px;right:10px;z-index:1000;display:grid;gap:2px;min-width:150px;padding:6px;border-radius:14px;background:rgba(30,14,22,.94);border:1px solid rgba(255,255,255,.14);color:#eee}
+.sib-btn.float{position:fixed;top:6px;right:96px;z-index:50}
+.sib-menu{position:fixed;right:8px;z-index:1000;width:min(350px,calc(100vw - 16px));max-height:70vh;overflow-y:auto;box-sizing:border-box;padding:10px;border-radius:16px;background:rgba(30,14,22,.96);border:1px solid rgba(255,255,255,.14);color:#eee}
 .sib-menu[hidden]{display:none}
-.sib-menu button{font:inherit;color:inherit;background:none;border:0;text-align:left;padding:9px 12px;cursor:pointer}
-.sib-menu [aria-pressed=true]{color:var(--lumiverse-accent,#ff9ec0)}
+.sib-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.sib-pick button{font:inherit;color:inherit;background:none;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px;cursor:pointer}
+.sib-pick [aria-pressed=true]{border-color:var(--lumiverse-accent,#ff9ec0);color:var(--lumiverse-accent,#ff9ec0)}
 .sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
 .sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sib .box,.sib .head{background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -122,23 +123,44 @@ export function setup(ctx) {
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4v6l5 5v5M19 4v6l-5 5M12 4v7"/><circle cx="10" cy="20" r="1.6"/><circle cx="12" cy="12" r="1.6"/></svg>'
   const menu = document.createElement('div')
   menu.className = 'sib-menu'; menu.hidden = true
+  const sample = parse('14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"')
+  let previewTab = 1
   function paint() {
-    menu.innerHTML = Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')
+    const last = [...boards.values()].pop()
+    menu.innerHTML = `<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(last?.data || sample, style, true, previewTab, last?.name || 'Kai')}`
   }
-  btn.addEventListener('click', e => { e.stopPropagation(); paint(); menu.hidden = !menu.hidden })
+  btn.addEventListener('click', e => {
+    e.stopPropagation()
+    menu.hidden = !menu.hidden
+    menu.style.top = btn.getBoundingClientRect().bottom + 8 + 'px'
+    paint()
+  })
   menu.addEventListener('click', e => {
     e.stopPropagation()
-    const t = e.target.closest('[data-style]')
-    if (t) { setStyle(t.dataset.style); menu.hidden = true }
+    const t = e.target.closest('button')
+    if (t?.dataset.style) setStyle(t.dataset.style)
+    else if (t?.dataset.tab) { previewTab = +t.dataset.tab; paint() }
   })
   const close = () => { menu.hidden = true }
   document.addEventListener('click', close)
   document.body.append(menu)
+
+  // the chat's top bar: visible icon buttons in the top right, outside any message
+  function topBarButton() {
+    return [...document.querySelectorAll('button')].filter(el => {
+      if (el === btn || menu.contains(el) || !el.querySelector('svg') || ctx.dom.getMessageId(el)) return false
+      const r = el.getBoundingClientRect()
+      if (!r.width || r.width > 60 || r.top < 0 || r.bottom > 80 || r.left < innerWidth / 2) return false
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0]
+  }
   function placeButton() {
-    const bar = document.querySelector('[data-spindle-mount="chat_actions"]') || document.querySelector('[data-spindle-mount="chat_header_left"]')
-    const host = bar || document.body
-    if (btn.parentElement !== host) host.append(btn)
-    btn.classList.toggle('float', !bar)
+    if (!ctx.dom.listMessageElements().length) { btn.remove(); menu.hidden = true; return }
+    if (btn.isConnected && !btn.classList.contains('float')) return
+    const next = topBarButton()
+    btn.classList.toggle('float', !next)
+    if (next) next.before(btn)
+    else if (!btn.isConnected) document.body.append(btn)
   }
   placeButton()
 
