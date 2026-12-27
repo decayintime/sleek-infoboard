@@ -57,6 +57,7 @@ const CSS = `
 .sib svg.wx.wx{position:static;display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;filter:drop-shadow(0 0 3px var(--l))}
 .sib svg.wx.wx *{fill:none;stroke:var(--l);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.sib svg.wx.wx .f{fill:var(--l);fill-opacity:.22}
 .sib .sg-head i svg.wx.wx{width:32px;height:32px}.sib .hz svg.wx.wx{width:18px;height:18px}.sib .core small svg.wx.wx{width:24px;height:24px}
+.sib .hz .orb{offset-path:path('M16 72Q150 -36 284 72');offset-rotate:0deg;animation:sib-glide 2.2s ease-in-out both}@keyframes sib-glide{from{offset-distance:0%}}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
@@ -96,6 +97,7 @@ function parse(text) {
   return { time, date, weather, place, mine, mood, theirs, bond, thought: p.slice(8).join('|').replace(/^["“]|["”]$/g, '') }
 }
 
+const glides = new Map()
 function special(d, style, open, tab, name) {
   const wx = icon(d.weather, d.time), t = esc(d.time), place = esc(d.place), n = esc(name)
   const btn = (cls, html) => `<button class="${cls}" data-open aria-expanded="${open}">${html}</button>`
@@ -107,8 +109,11 @@ function special(d, style, open, tab, name) {
     + (open ? who.map(([w, v], i) => `${i ? `<div class="wire w${i}"></div>` : ''}<div class="node n${i}"><div class="who"><i>${ini[i]}</i><b>${w}</b></div><div class="card">${v}</div></div>`).join('') : '')
   if (style === 'horizon') {
     const h = parseInt(d.time, 10) + parseInt(d.time.split(':')[1], 10) / 60, day = h >= 6 && h < 18, f = ((h + (day ? 18 : 6)) % 24) / 12
-    const x = (1 - f) * (1 - f) * 16 + 2 * f * (1 - f) * 150 + f * f * 284, y = ((1 - f) * (1 - f) + f * f) * 72 - 2 * f * (1 - f) * 36
-    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><circle cx="${x}" cy="${y}" r="13"/>${icon(d.weather, d.time, `x="${x - 9}" y="${y - 9}" width="18" height="18"`)}</svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
+    // glide along the arc once; later redraws resume instead of restarting
+    const key = `${d.date} ${d.time} ${open}`
+    if (!glides.has(key)) glides.set(key, Date.now())
+    const go = `offset-distance:${(f * 100).toFixed(1)}%;animation-delay:-${((Date.now() - glides.get(key)) / 1000).toFixed(2)}s`
+    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><g class="orb" style="${go}"><circle r="13"/>${icon(d.weather, d.time, 'x="-9" y="-9" width="18" height="18"')}</g></svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
       + (open ? `<div class="seg">${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${w}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
   }
   if (style === 'orbit') {
@@ -157,23 +162,23 @@ export function setup(ctx) {
   const removeStyle = ctx.dom.addStyle(CSS)
 
   const draw = b => { if (b.el) b.el.innerHTML = render(b.data, style, b.open, b.tab, b.name) }
+  let generating = false, stuck
   function mount(id, b) {
+    if (generating && id === ctx.messages.getLatestMessageId()) return
     const bubble = ctx.dom.findMessageElement(id)
-    if (!bubble) return
+    if (!bubble || (b.el && bubble.contains(b.el))) return
     const thought = p => {
       for (let el = p; el && el !== bubble; el = el.parentElement)
         if (/reason|think|thought/i.test([...el.attributes].map(a => a.value).join(' ')) || /auto|scroll/.test(getComputedStyle(el).overflowY)) return true
       return false
     }
     const ps = [...bubble.querySelectorAll('p')].filter(p => !p.closest('.sib,details') && !thought(p))
-    const story = ps.find(p => p.textContent.trim().length > 80) || (!b.streaming || Date.now() - b.since > 15000 ? ps[0] : null)
-    const extra = [...bubble.querySelectorAll('.sib')].filter(el => !b.el?.contains(el))
-    extra.forEach(el => (el.closest('[data-sib]') || el).remove())
-    if (!story) return
-    if (b.el && bubble.contains(b.el) && b.el.nextElementSibling === story) return
-    if (b.el) ctx.dom.uninject(b.el)
-    b.el = ctx.dom.inject(story, '<div></div>', 'beforebegin')
+    const story = ps.find(p => p.textContent.trim().length > 80) || ps[0]
+    const put = () => story ? story.before(b.el) : bubble.append(b.el)
+    if (b.el) { put(); return }
+    b.el = document.createElement('div')
     b.el.setAttribute('data-sib', '')
+    put()
     b.el.addEventListener('click', e => {
       const t = e.target.closest('button')
       if (!t) return
@@ -226,25 +231,30 @@ export function setup(ctx) {
     if (!menu.hidden) menu.innerHTML = panel()
   }
   // sit just left of the top-right icons, and only while a chat is actually on screen
-  let misses = 0
+  let misses = 0, anchor = null
+  const hide = () => { btn.hidden = true; menu.hidden = true }
+  const onTop = el => {
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+  }
   function place() {
+    if ((anchor?.isConnected && !onTop(anchor)) || (tab?.root && onTop(tab.root))) return hide()
     const inChat = [0.3, 0.5, 0.7].some(f => {
       const el = document.elementsFromPoint(innerWidth / 2, innerHeight * f).find(e => e !== btn && !menu.contains(e))
       return el && ctx.dom.getMessageId(el)
     })
-    const icons = !inChat ? [] : [...document.querySelectorAll('button,[role="button"]')].filter(el => {
+    const icons = !(inChat || generating) ? [] : [...document.querySelectorAll('button,[role="button"]')].filter(el => {
       if (el === btn || menu.contains(el) || el.textContent.trim() || !el.querySelector('svg') || ctx.dom.getMessageId(el)) return false
       const r = el.getBoundingClientRect()
       if (!r.width || r.width > 64 || r.top < 0 || r.bottom > 90 || r.left < innerWidth / 2) return false
       return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
     }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
     if (icons.length < 2) {
-      if (++misses < 5 && !btn.hidden) return
-      btn.hidden = true
-      menu.hidden = true
-      return
+      if (anchor && !anchor.isConnected && ++misses < 4) return
+      return hide()
     }
     misses = 0
+    anchor = icons[0]
     btn.hidden = false
     const [a, b] = icons.map(el => el.getBoundingClientRect())
     const svg = icons[0].querySelector('svg'), look = getComputedStyle(svg)
@@ -254,6 +264,8 @@ export function setup(ctx) {
     Object.assign(btn.firstChild.style, { width: svg.getBoundingClientRect().width + 'px', height: svg.getBoundingClientRect().height + 'px' })
   }
   btn.hidden = true
+  const recheck = () => { setTimeout(place, 60); setTimeout(place, 400) }
+  document.addEventListener('click', recheck, true)
   const timer = setInterval(place, 800)
   place()
   try {
@@ -267,16 +279,14 @@ export function setup(ctx) {
     const data = parse(p.content)
     if (!data || p.isUser || !p.messageId) return
     const b = boards.get(p.messageId) || { open: opened.has(p.messageId), tab: 1 }
-    b.streaming = !!p.isStreaming
-    b.since = Date.now()
-    if (b.streaming) setTimeout(() => mount(p.messageId, b), 15500)
     if (p.chatId && p.chatId !== asked) { asked = p.chatId; ctx.sendToBackend({ type: 'name', chatId: p.chatId }) }
+    const before = JSON.stringify([b.data, b.name])
     data.user = p.attrs.user && !p.attrs.user.includes('{{') ? p.attrs.user : user
     b.data = data
     b.name = p.attrs.name || 'Them'
     boards.set(p.messageId, b)
-    mount(p.messageId, b)
-    draw(b)
+    if (b.el && before !== JSON.stringify([b.data, b.name])) draw(b)
+    later()
   })
   const offName = ctx.onBackendMessage(m => {
     if (m?.type !== 'name' || !m.name) return
@@ -286,15 +296,17 @@ export function setup(ctx) {
     boards.forEach(b => { b.data.user = user; draw(b) })
     paint()
   })
-  const offEnd = ctx.events.on('GENERATION_ENDED', () => boards.forEach((b, id) => { b.streaming = false; mount(id, b) }))
+  let pending
+  function later(ms = 250) {
+    clearTimeout(pending)
+    pending = setTimeout(() => boards.forEach((b, id) => mount(id, b)), ms)
+  }
+  const done = () => { generating = false; clearTimeout(stuck); later(400) }
+  const gen = [ctx.events.on('GENERATION_STARTED', () => { generating = true; clearTimeout(stuck); stuck = setTimeout(done, 180000) }),
+    ctx.events.on('GENERATION_ENDED', done), ctx.events.on('GENERATION_STOPPED', done)]
   askName()
-  let queued = false
-  const watch = new MutationObserver(() => {
-    if (queued) return
-    queued = true
-    requestAnimationFrame(() => { queued = false; boards.forEach((b, id) => mount(id, b)) })
-  })
+  const watch = new MutationObserver(() => later())
   watch.observe(document.body, { childList: true, subtree: true })
 
-  return () => { off(); offName?.(); offEnd?.(); watch.disconnect(); removeStyle(); tab?.destroy(); clearInterval(timer); btn.remove(); menu.remove(); document.removeEventListener('click', close); ctx.dom.cleanup() }
+  return () => { off(); offName?.(); gen.forEach(f => f?.()); clearTimeout(pending); clearTimeout(stuck); boards.forEach(b => b.el?.remove()); document.removeEventListener('click', recheck, true); watch.disconnect(); removeStyle(); tab?.destroy(); clearInterval(timer); btn.remove(); menu.remove(); document.removeEventListener('click', close); ctx.dom.cleanup() }
 }
