@@ -1,9 +1,9 @@
-const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', signal: 'Signal path', stars: 'Constellation', orbit: 'Orbit', lock: 'Lock screen', island: 'Island' }
+const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', signal: 'Signal path', horizon: 'Horizon', orbit: 'Orbit', lock: 'Lock screen', island: 'Island' }
 const CSS = `
 .sib-btn{position:fixed;z-index:40;width:34px;height:34px;background:none;border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.sib-btn[hidden],.sib-menu[hidden]{display:none}
-.sib-menu{position:fixed;top:52px;right:8px;z-index:1000;width:min(350px,calc(100vw - 16px));max-height:72vh;overflow-y:auto;border-radius:16px;background:rgba(30,14,22,.97);border:1px solid rgba(255,255,255,.14);color:#eee}
-.sib-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.sib-pick button{font:inherit;color:inherit;background:none;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px;cursor:pointer}
+.sib-menu{position:fixed;top:52px;right:8px;z-index:1000;width:min(330px,calc(100vw - 16px));max-height:68vh;overflow-y:auto;border-radius:20px;background:rgba(30,14,22,.62);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.18);color:#eee}
+.sib-pick{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.sib-pick button{font:inherit;font-size:.76em;line-height:1.3;color:inherit;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);border-radius:99px;padding:3px 10px;cursor:pointer}
 .sib-pick [aria-pressed=true]{border-color:var(--lumiverse-accent,#ff9ec0);color:var(--lumiverse-accent,#ff9ec0)}
 .sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
 .sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -36,9 +36,9 @@ const CSS = `
 .sib .w1:before{left:0;top:0;border-width:0 0 1.5px 1.5px;border-radius:0 0 0 20px}.sib .w1:after{right:0;bottom:0;border-width:1.5px 1.5px 0 0;border-radius:0 20px 0 0}
 .sib .w2:before{right:0;top:0;border-width:0 1.5px 1.5px 0;border-radius:0 0 20px 0}.sib .w2:after{left:0;bottom:0;border-width:1.5px 0 0 1.5px;border-radius:20px 0 0 0}
 @keyframes sib-spin{to{transform:rotate(360deg)}}
-.sib .sky-head{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 14px;border-radius:18px;background:var(--g);border:1px solid var(--e)}.sib .sky-head svg{width:72px;flex:none;fill:var(--l);stroke:var(--l);stroke-width:.7;filter:drop-shadow(0 0 4px var(--l))}
-.sib .sky{position:relative;height:150px}.sib .sky svg{width:100%;height:100%;fill:none;stroke:var(--l);stroke-dasharray:3 4;opacity:.6}.sib .sky button{position:absolute;translate:-50% -20px;text-align:center;line-height:1.2}.sib .sky i{display:block;font-style:normal;font-size:30px;color:var(--l);text-shadow:0 0 8px var(--l);animation:sib-twinkle 2.6s ease-in-out infinite}.sib .sky [aria-pressed=true] i{font-size:40px;text-shadow:0 0 16px var(--l)}@keyframes sib-twinkle{50%{opacity:.55}}
-.sib.stars .card{background:var(--g);border:1px solid var(--e);border-radius:18px;padding:10px 14px}
+.sib .hz{display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 10px;border-radius:20px;background:var(--g);border:1px solid var(--e)}.sib .hz svg{width:100%;fill:none}.sib .hz .arc{stroke:var(--l);stroke-dasharray:2 5}.sib .hz .land{stroke:var(--e)}.sib .hz circle{fill:rgba(255,255,255,.1);stroke:var(--l)}.sib .hz text{fill:#fff;font-size:14px}.sib .hz b{font-size:1.7em;font-weight:300;margin-top:-18px}
+.sib .seg{display:flex;gap:4px;margin:6px 0;padding:3px;border-radius:99px;border:1px solid var(--e)}.sib .seg button{flex:1;padding:4px;border-radius:99px}.sib .seg [aria-pressed=true]{background:rgba(255,255,255,.13)}
+.sib.horizon .card{background:var(--g);border:1px solid var(--e);border-radius:18px;padding:10px 14px}
 .sib .dial{position:relative;width:130px;height:130px;margin:0 auto}.sib .dial.big{width:260px;height:260px}.sib .track{position:absolute;border:1px solid var(--e);border-radius:50%}
 .sib .core{position:absolute;inset:29%;border-radius:50%;background:var(--g);border:1px solid var(--l);box-shadow:0 0 18px var(--l)}.sib .core b,.sib .core small{display:block;font-size:1.25em}
 .sib .ring{position:absolute;inset:0;pointer-events:none;animation:sib-spin linear infinite}.sib .sat{position:absolute;left:50%;pointer-events:auto;translate:-50% -50%;width:48px;height:48px;border-radius:50%;font-size:.85em;background:#2a101b;color:#eee;border:1px solid var(--l);box-shadow:0 0 10px var(--l);animation:sib-spin linear infinite}.sib .sat[aria-pressed=true]{background:var(--l);color:#2a101b}
@@ -51,6 +51,9 @@ const CSS = `
 .sib.circuit .head{border-radius:28px 28px 28px 0}.sib.circuit circle{fill:var(--l)}
 .sib.signal{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 45%,rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.22)}
 .sib.signal .card,.sib.signal .sg-head i{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.015));box-shadow:inset 0 1px 1px rgba(255,255,255,.28)}
+.sib.signal{position:relative;border-radius:32px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(7px) saturate(200%) brightness(1.12);backdrop-filter:blur(7px) saturate(200%) brightness(1.12);box-shadow:inset 2px 2px 3px rgba(255,255,255,.35),inset -2px -2px 3px rgba(255,255,255,.18),inset 0 0 26px rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.28)}
+.sib.signal:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.2),transparent 24%,transparent 72%,rgba(255,255,255,.1))}
+.sib.signal .card,.sib.signal .sg-head i{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.22);box-shadow:inset 1px 1px 2px rgba(255,255,255,.35),inset -1px -1px 2px rgba(255,255,255,.14)}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
@@ -81,10 +84,11 @@ function special(d, style, open, tab, name) {
   const ini = [me[0], n[0], '♥']
   if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(d.weather)}</em><small>📍 ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
     + (open ? who.map(([w, v], i) => `${i ? `<div class="wire w${i}"></div>` : ''}<div class="node n${i}"><div class="who"><i>${ini[i]}</i><b>${w}</b></div><div class="card">${v}</div></div>`).join('') : '')
-  if (style === 'stars') {
-    const at = [[16, 68], [50, 22], [84, 58]]
-    return btn('sky-head', `<svg viewBox="0 0 60 30"><path d="M6 22L28 7L53 18"/><circle cx="6" cy="22" r="3"/><circle cx="28" cy="7" r="4"/><circle cx="53" cy="18" r="3"/></svg><span><b>${t}</b> <small>${esc(d.date)}</small><br>${wx} ${esc(d.weather)}<br><small>${place}</small></span>`)
-      + (open ? `<div class="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M16 68L50 22L84 58"/></svg>${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}" style="left:${at[i][0]}%;top:${at[i][1]}%"><i>✦</i>${w.split(' ')[0]}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
+  if (style === 'horizon') {
+    const h = parseInt(d.time, 10) + parseInt(d.time.split(':')[1], 10) / 60, day = h >= 6 && h < 18, f = ((h + (day ? 18 : 6)) % 24) / 12
+    const x = (1 - f) * (1 - f) * 16 + 2 * f * (1 - f) * 150 + f * f * 284, y = ((1 - f) * (1 - f) + f * f) * 72 - 2 * f * (1 - f) * 36
+    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y + 5}" text-anchor="middle">${wx}</text></svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
+      + (open ? `<div class="seg">${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${w}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
   }
   if (style === 'orbit') {
     const spin = [[14, 31, ''], [23, 39, 'reverse'], [34, 46, '']]
@@ -100,7 +104,7 @@ function special(d, style, open, tab, name) {
 }
 
 function render(d, style, open, tab, name) {
-  if (['signal', 'stars', 'orbit', 'lock', 'island'].includes(style)) return `<div class="sib ${style}">${special(d, style, open, tab, name)}</div>`
+  if (['signal', 'horizon', 'orbit', 'lock', 'island'].includes(style)) return `<div class="sib ${style}">${special(d, style, open, tab, name)}</div>`
   const rows = [
     [esc(d.user || 'User'), esc(d.mine)],
     [esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`],
@@ -170,6 +174,9 @@ export function setup(ctx) {
     boards.forEach(draw)
     paint()
   }
+  function askName() {
+    try { const c = ctx.getActiveChat?.(); if (c?.chatId) ctx.sendToBackend({ type: 'name', chatId: c.chatId }) } catch (e) { console.warn('Infoboard name', e) }
+  }
   const sample = parse('14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"')
   sample.user = user
   let tab = null, previewTab = 1, previewOpen = true
@@ -189,7 +196,7 @@ export function setup(ctx) {
   btn.type = 'button'; btn.className = 'sib-btn'; btn.title = 'Infoboard look'; btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M7 13h10M7 17h6"/></svg>'
   menu.className = 'sib-menu'; menu.hidden = true
   menu.addEventListener('click', pick)
-  btn.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; paint() })
+  btn.addEventListener('click', e => { e.stopPropagation(); askName(); menu.hidden = !menu.hidden; paint() })
   const close = () => { menu.hidden = true }
   document.addEventListener('click', close)
   document.body.append(btn, menu)
@@ -243,7 +250,7 @@ export function setup(ctx) {
     b.since = Date.now()
     if (b.streaming) setTimeout(() => mount(p.messageId, b), 15500)
     if (p.chatId && p.chatId !== asked) { asked = p.chatId; ctx.sendToBackend({ type: 'name', chatId: p.chatId }) }
-    data.user = user
+    data.user = p.attrs.user && !p.attrs.user.includes('{{') ? p.attrs.user : user
     b.data = data
     b.name = p.attrs.name || 'Them'
     boards.set(p.messageId, b)
@@ -259,6 +266,7 @@ export function setup(ctx) {
     paint()
   })
   const offEnd = ctx.events.on('GENERATION_ENDED', () => boards.forEach((b, id) => { b.streaming = false; mount(id, b) }))
+  askName()
   let queued = false
   const watch = new MutationObserver(() => {
     if (queued) return
