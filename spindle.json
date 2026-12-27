@@ -1,1 +1,13 @@
-{"version":"0.1.0","name":"Hairline Infoboard","identifier":"hairline_infoboard","author":"Decayintime","github":"https://github.com/decayintime/hairline-infoboard","homepage":"https://github.com/decayintime/hairline-infoboard","description":"Thin collapsible infoboard with auto-scrub.","permissions":["interceptor"],"entry_backend":"dist/backend.js","entry_frontend":"dist/frontend.js"}
+{
+ "version": "1.1.0",
+ "name": "Sleek Infoboard",
+ "identifier": "sleek_infoboard",
+ "author": "decayintime",
+ "github": "https://github.com/decayintime/sleek-infoboard",
+ "homepage": "https://github.com/decayintime/sleek-infoboard",
+ "permissions": [
+  "interceptor"
+ ],
+ "entry_frontend": "dist/frontend.js",
+ "entry_backend": "dist/backend.js"
+}
