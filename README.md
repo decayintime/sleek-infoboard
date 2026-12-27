@@ -4,9 +4,9 @@ A glassy, collapsible scene header for [Lumiverse](https://github.com/prolix-oc/
 
 ## Features
 
-- **Eleven looks:** Circuit, Branch, Glass trace, Hairline, Signal path, Horizon, Orbit, Lock screen Island, Heart meter and Dashboard, with colour swatches.
+- **Fourteen looks:** Circuit, Branch, Glass trace, Hairline, Signal path, Horizon, Orbit, Lock screen Island, Heart meter Dashboard, Gothic, Botanical and Sci-fi, with colour swatches.
 - **Board tab:** pick a look and preview it from the tabs, or from the board icon in the chat's top bar.
-- **Chapter headings** in five looks, or off, in the Board tab. Turn off any other chapter prompt.
+- **Chapter headings** in seven looks, or off, in the Board tab. Turn off any other chapter prompt.
 - **Tap to open or close** each board.
 - **Automatic weather emoji**, with a moon for clear nights.
 - **Built-in prompt:** nothing to paste, no regex scripts.
@@ -34,3 +34,5 @@ The tag stays in the message text. Older `{...}` headers in chat history are con
 - **No board:** edit the reply and look for `<infoboard`. If it's missing, check that the permission is granted and that the prompt breakdown lists **Infoboard header**.
 - **No Board tab:** check **Extension UI** in the Extensions panel and make sure it isn't hidden.
 - **Changes not showing:** tap **Update**, then **Restart**.
+
+Blackletter: KaTeX Fraktur font, SIL Open Font License.
