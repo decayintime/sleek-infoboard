@@ -48,6 +48,12 @@ const CSS = `
 .sib .note{display:flex;gap:10px;margin-top:7px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.11);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:sib-drop .25s ease-out}.sib .note b{display:block}@keyframes sib-drop{from{opacity:0;transform:translateY(-10px)}}
 .sib .isle{display:flex;gap:10px;align-items:center;margin:0 auto;padding:7px 18px;border-radius:99px;background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .sib .sheet{margin-top:6px;padding:10px 14px;border-radius:24px;background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:sib-drop .25s ease-out}.sib .sheet>small{display:block;text-align:center;opacity:.6}.sib .line{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--e);margin-top:6px}.sib .line b{display:block}
+div.sib-ch{text-align:center;margin:1.6em 0}.sib-ch small{display:block;font:.85em "Courier New",monospace;letter-spacing:.2rem}.sib-ch h2{margin:.4em 0;font:400 1.5em/1.3 serif}
+.sib-ch.classic:before,.sib-ch.classic:after{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,rgba(128,128,128,.75),transparent)}
+div.sib-ch.web{text-align:left;border-bottom:1px solid rgba(128,128,128,.4)}.sib-ch.web small{font:.85em sans-serif;letter-spacing:0;opacity:.6}.sib-ch.web h2{font:700 1.5em/1.3 sans-serif}
+.sib-ch.ornate small{font:italic 1em serif;letter-spacing:.05rem}.sib-ch.ornate:before{content:'───  ❦  ───';white-space:pre;opacity:.6}.sib-ch.ornate:after{content:'◇ ◆ ◇';opacity:.6}
+div.sib-ch.fan{border-block:3px double rgba(128,128,128,.6);padding:.7em 0}.sib-ch.fan small:before{content:'✦ '}.sib-ch.fan small:after{content:' ✦'}
+.sib-ch.minimal small{opacity:.5;font-family:inherit}.sib-ch.minimal h2{font:300 1.3em/1.3 sans-serif}
 @media(prefers-reduced-motion:reduce){.sib *{animation:none!important}}
 .sib.circuit .head{border-radius:28px 28px 28px 0}.sib.circuit circle{fill:var(--l)}
 .sib.signal{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 45%,rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.22)}
@@ -72,6 +78,7 @@ const CSS = `
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
 `
+const CHAPTERS = { off: 'Off', classic: 'Classic', web: 'Web novel', ornate: 'Ornate', fan: 'Fan TL', minimal: 'Minimal' }
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 
 const CLOUD = '<path class="f" d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.600-1A4.500 4.500 0 0 1 17 18z"/>'
@@ -150,6 +157,11 @@ function special(d, style, open, tab, name) {
     + (open ? `<div class="sheet"><small>${esc(d.weather)} · ${place} · ${esc(d.date)}</small>${who.map(([w, v], i) => `<div class="line"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('')}</div>` : '')
 }
 
+function heading(c, look) {
+  if (!c || look === 'off') return ''
+  return `<div class="sib-ch ${look}"><small>Chapter ${esc(c.n)}</small><h2>${esc(c.title)}</h2></div>`
+}
+
 function render(d, style, open, tab, name) {
   if (['signal', 'horizon', 'orbit', 'lock', 'island', 'heart', 'dash'].includes(style)) return `<div class="sib ${style}">${special(d, style, open, tab, name)}</div>`
   const rows = [
@@ -175,44 +187,64 @@ function render(d, style, open, tab, name) {
 
 export function setup(ctx) {
   const boards = new Map()
-  let style = 'circuit', user = '', asked = ''
+  let style = 'circuit', user = '', asked = '', chapter = 'classic'
+  try { const c = localStorage.getItem('sib-chapter'); if (CHAPTERS[c]) chapter = c } catch {}
+  const sendChapter = () => ctx.sendToBackend({ type: 'chapter', on: chapter !== 'off' })
+  sendChapter()
   const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
   let opened = new Set()
   try { user = localStorage.getItem('sib-user') || ''; opened = new Set(JSON.parse(localStorage.getItem('sib-open') || '[]')) } catch {}
   try { const s = localStorage.getItem('sib-style'); if (STYLES[s]) style = s } catch {}
   const removeStyle = ctx.dom.addStyle(CSS)
 
-  const draw = b => { if (b.el) b.el.innerHTML = render(b.data, style, b.open, b.tab, b.name) }
+  const draw = b => { if (b.el) b.el.innerHTML = heading(b.chapter, chapter) + (b.data ? render(b.data, style, b.open, b.tab, b.name) : '') }
   let generating = false, stuck
-  function mount(id, b) {
-    if (generating && id === ctx.messages.getLatestMessageId()) return
-    const bubble = ctx.dom.findMessageElement(id)
-    if (!bubble || (b.el && bubble.contains(b.el))) return
-    const thought = p => {
+  // every visible block of the message in reading order, including HTML islands (shadow DOM)
+  function blocks(bubble) {
+    const hidden = p => {
       for (let el = p; el && el !== bubble; el = el.parentElement)
         if (/reason|think|thought/i.test([...el.attributes].map(a => a.value).join(' ')) || /auto|scroll/.test(getComputedStyle(el).overflowY)) return true
       return false
     }
-    const ps = [...bubble.querySelectorAll('p')].filter(p => !p.closest('.sib,details') && !thought(p))
-    const story = ps.find(p => p.textContent.trim().length > 80) || ps[0]
-    const put = () => story ? story.before(b.el) : bubble.append(b.el)
-    if (b.el) { put(); return }
-    b.el = document.createElement('div')
-    b.el.setAttribute('data-sib', '')
-    put()
-    b.el.addEventListener('click', e => {
-      const t = e.target.closest('button')
-      if (!t) return
-      e.stopPropagation()
-      if (t.dataset.tab) b.tab = +t.dataset.tab
-      else {
-        b.open = !b.open
-        b.open ? opened.add(id) : opened.delete(id)
-        save('sib-open', JSON.stringify([...opened].slice(-200)))
-      }
+    return [...bubble.querySelectorAll('*')].filter(el =>
+      (el.matches('p,h1,h2,h3,h4,h5,h6,blockquote,ul,ol,pre,hr') || el.shadowRoot?.textContent.trim()) &&
+      !el.closest('[data-sib],details') && !hidden(el))
+  }
+  // an HTML chapter heading written by an older prompt: the board goes right under it
+  const isHeading = el => {
+    const root = el.shadowRoot || el
+    return /^\s*chapter\s*\d+/i.test(root.textContent) && (el.matches('h1,h2,h3') || !!root.querySelector?.('h1,h2,h3') || root.textContent.trim().length < 80)
+  }
+  function mount(id, b) {
+    if (generating && id === ctx.messages.getLatestMessageId()) return
+    const bubble = ctx.dom.findMessageElement(id)
+    if (!bubble) return
+    const list = blocks(bubble)
+    // nothing rendered yet: wait for the next change instead of dropping to the bottom
+    if (!list.length) return
+    let at = list.findIndex((el, i) => i < 5 && isHeading(el)), after = at >= 0
+    if (after) { if (list[at + 1]?.matches('h1,h2,h3')) at++; if (list[at + 1]?.matches('hr')) at++ }
+    const ref = list[after ? at : 0]
+    const fresh = !b.el
+    if (fresh) {
+      b.el = document.createElement('div')
+      b.el.setAttribute('data-sib', '')
+      b.el.addEventListener('click', e => {
+        const t = e.target.closest('button')
+        if (!t) return
+        e.stopPropagation()
+        if (t.dataset.tab) b.tab = +t.dataset.tab
+        else {
+          b.open = !b.open
+          b.open ? opened.add(id) : opened.delete(id)
+          save('sib-open', JSON.stringify([...opened].slice(-200)))
+        }
+        draw(b)
+      })
       draw(b)
-    })
-    draw(b)
+    }
+    // re-check the position every time, so a board that landed wrong gets moved
+    if ((after ? ref.nextElementSibling : ref.previousElementSibling) !== b.el) ref[after ? 'after' : 'before'](b.el)
   }
 
   function setStyle(v) {
@@ -236,13 +268,14 @@ export function setup(ctx) {
   const swatches = () => `<div class="sib-colours">${Object.entries(COLORS).map(([n, c]) => `<button data-colour="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === colour}" style="background:${c || 'var(--lumiverse-accent,#ff9ec0)'}">${c ? '' : 'T'}</button>`).join('')}<input type="color" aria-label="Custom colour" value="${colour || '#ff9ec0'}"></div>`
   const setColour = c => { colour = c; tint(c); save('sib-colour', c) }
   function panel() {
-    const last = [...boards.values()].pop()
-    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
+    const last = [...boards.values()].filter(b => b.data).pop()
+    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div><small>Chapter heading</small><div class="sib-pick">${Object.entries(CHAPTERS).map(([k, v]) => `<button data-chapter="${k}" aria-pressed="${k === chapter}">${v}</button>`).join('')}</div>${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
   }
   function pick(e) {
     e.stopPropagation()
     const t = e.target.closest('button')
     if (t && 'colour' in t.dataset) { setColour(t.dataset.colour); paint() }
+    else if (t?.dataset.chapter) { chapter = t.dataset.chapter; save('sib-chapter', chapter); sendChapter(); boards.forEach(draw); paint() }
     else if (t?.dataset.style) { previewOpen = t.dataset.style !== 'lock'; setStyle(t.dataset.style) }
     else if (t && 'open' in t.dataset) { previewOpen = !previewOpen; paint() }
     else if (t?.dataset.tab) { previewTab = +t.dataset.tab; paint() }
@@ -321,12 +354,22 @@ export function setup(ctx) {
     if (b.el && before !== JSON.stringify([b.data, b.name])) draw(b)
     later()
   })
+  const offChapter = ctx.messages.registerTagInterceptor({ tagName: 'chaptertitle', removeFromMessage: true }, p => {
+    if (p.isUser || !p.messageId) return
+    const b = boards.get(p.messageId) || { open: opened.has(p.messageId), tab: 1 }
+    const next = { n: p.attrs.n || '?', title: p.content.trim() }
+    const changed = JSON.stringify(b.chapter) !== JSON.stringify(next)
+    b.chapter = next
+    boards.set(p.messageId, b)
+    if (b.el && changed) draw(b)
+    later()
+  })
   const offName = ctx.onBackendMessage(m => {
     if (m?.type !== 'name' || !m.name) return
     user = m.name
     save('sib-user', user)
     sample.user = user
-    boards.forEach(b => { b.data.user = user; draw(b) })
+    boards.forEach(b => { if (b.data) b.data.user = user; draw(b) })
     paint()
   })
   let pending
@@ -334,12 +377,12 @@ export function setup(ctx) {
     clearTimeout(pending)
     pending = setTimeout(() => boards.forEach((b, id) => mount(id, b)), ms)
   }
-  const done = () => { generating = false; clearTimeout(stuck); later(400) }
+  const done = () => { generating = false; clearTimeout(stuck); later(400); setTimeout(later, 1500) }
   const gen = [ctx.events.on('GENERATION_STARTED', () => { generating = true; clearTimeout(stuck); stuck = setTimeout(done, 180000) }),
     ctx.events.on('GENERATION_ENDED', done), ctx.events.on('GENERATION_STOPPED', done)]
   askName()
   const watch = new MutationObserver(() => later())
   watch.observe(document.body, { childList: true, subtree: true })
 
-  return () => { off(); offName?.(); gen.forEach(f => f?.()); clearTimeout(pending); clearTimeout(stuck); boards.forEach(b => b.el?.remove()); document.removeEventListener('click', recheck, true); watch.disconnect(); removeStyle(); tab?.destroy(); clearInterval(timer); btn.remove(); menu.remove(); document.removeEventListener('click', close); ctx.dom.cleanup() }
+  return () => { off(); offChapter(); offName?.(); gen.forEach(f => f?.()); clearTimeout(pending); clearTimeout(stuck); boards.forEach(b => b.el?.remove()); document.removeEventListener('click', recheck, true); watch.disconnect(); removeStyle(); tab?.destroy(); clearInterval(timer); btn.remove(); menu.remove(); document.removeEventListener('click', close); ctx.dom.cleanup() }
 }

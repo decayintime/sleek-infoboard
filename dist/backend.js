@@ -1,6 +1,12 @@
 
 const PROMPT = "Always START each response with this status header on its own line, BEFORE the first line of the scene (never after it). The header only REPORTS what the scene shows. It never decides the scene, and nothing in it may be planned in advance. Avoid using valentine day.\n\n<infoboard name=\"{{char}}\" user=\"{{user}}\" affection=\"0-100\" trust=\"0-100\" tension=\"0-100\">HH:MM | DD.MM.YYYY | Temp°C, Weather | City, Place | {{user}} attire | {{char}} mood1, mood2, mood3 | {{char}} attire | Stage, X days/years | \"{{char}}'s thought about {{user}}\"</infoboard>\n\nExample:\n<infoboard name=\"Kai\" user=\"Mia\" affection=\"64\" trust=\"52\" tension=\"28\">14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Oversized black hoodie with sleeves pushed up, faded blue jeans, white socks, hair in a loose bun | Curious, playful, relaxed | Charcoal knit sweater, dark sweatpants, thin wire glasses slipping down, silver watch | Friends, 42 days | \"She keeps tugging that sleeve, I wonder if she noticed me watching\"</infoboard>\n\nHEADER RULES:\n- Continue from the previous header. Keep date, weather, place and stage unless the story has moved them.\n- Time flows like a real story, not a stopwatch. A short exchange is a minute or two; meals, travel, chores, waiting or sleep take as long as they take. Skip ahead whenever the scene naturally would, without waiting to be asked. Update the date and day count when a day passes.\n- The clock never limits the story. Never delay or hold back an event because too little time has passed.\n- There is no real-world reply delay. {{user}}'s words follow immediately in the story unless the text says there was a pause. No character remarks on how long {{user}} took to answer.\n- Place changes when a character goes somewhere. Attire and mood change when the scene changes them. With no previous header, take values from the scenario or first message.\n\nTHOUGHT RULES (strict):\n- The thought is a passing, private reaction to something NEW in this reply.\n- Never repeat, reword or continue an earlier thought, and do not reuse its topic or opening words.\n- It is decoration only: never quote it in the narration, act it out again, or build the next reply around it. Move the scene and the conversation forward.\n\nDETAIL RULES (strict):\n- Each attire field is 10-20 words: every visible item with colour and fit, plus how it is worn, hair and accessories. Never a shorthand such as \"casual clothes\" or \"bf's shirt\"; write what the garment looks like and what is worn with it.\n- If the previous header's attire is short or vague, expand it with details that fit the story. It is the same outfit, described fully.\n- The thought is one full sentence of 12-25 words in {{char}}'s own voice.\n- Never use the | character inside a field.\n\nMETER RULES:\n- affection, trust and tension are whole numbers from 0 to 100 describing {{char}} toward {{user}} right now.\n- Copy them from the previous header, then move one only if this reply earned it: usually by 1-3, more only for a major event. They can fall as well as rise. With no previous values, judge them from the relationship in the story."
 
+const CHAPTER = `CHAPTER HEADING: Every response is a new webnovel chapter. The very first line, ABOVE the infoboard header, is exactly:
+<chaptertitle n="NUMBER">Chapter Name</chaptertitle>
+NUMBER is the previous chapter's number plus 1 (start at 1). Give a fresh, short title. Write no other chapter heading, HTML or otherwise. In the story, use webnovel / fan-translation formatting: short paragraphs and a centred separator such as * * * between scene changes.`
+const chapters = new Map()
+const HTMLCHAPTER = /<div style=['"]text-align:\s*center(?:(?!<\/div>)[\s\S])*?Chapter\s*(\d+)\s*<\/span>\s*<h2[^>]*>([\s\S]*?)<\/h2>(?:(?!<\/div>)[\s\S])*<\/div>/gi
+
 const OLD = /\{\s*(\d{1,2}:\d{2}\s*(?:\|[^|{}\n]*){8})\}/g
 const tidy = text => text
   .replace(/<style>\.(?:ob|hl)\{[\s\S]*?<\/style>/g, '')
@@ -21,11 +27,16 @@ const sendName = async (chatId, userId) => {
     spindle.log.info('Infoboard: no persona name: ' + e.message)
   }
 }
-spindle.onFrontendMessage((m, userId) => { if (m?.type === 'name') sendName(m.chatId, userId) })
+spindle.onFrontendMessage((m, userId) => {
+  if (m?.type === 'name') sendName(m.chatId, userId)
+  if (m?.type === 'chapter') chapters.set(userId, m.on)
+})
 
 spindle.registerInterceptor(async (messages, context) => {
   if (context.generationType === 'quiet') return messages
   messages = messages.map(clean)
+  const chapterOn = chapters.get(context.userId)
+  if (chapterOn) messages = messages.map(m => m.role === 'assistant' && typeof m.content === 'string' ? { ...m, content: m.content.replace(HTMLCHAPTER, '<chaptertitle n="$1">$2</chaptertitle>') } : m)
   let newest = true
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]
@@ -40,6 +51,7 @@ spindle.registerInterceptor(async (messages, context) => {
   } catch (e) {
     spindle.log.info('Infoboard: could not fill in names: ' + e.message)
   }
+  if (chapterOn) content = CHAPTER + '\n\n' + content
   const at = Math.max(0, messages.length - 1)
   return {
     messages: [...messages.slice(0, at), { role: 'system', content }, ...messages.slice(at)],
