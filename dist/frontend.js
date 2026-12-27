@@ -1,5 +1,8 @@
 const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline' }
 const CSS = `
+.sib-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.sib-pick button{font:inherit;color:inherit;background:none;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;cursor:pointer}
+.sib-pick [aria-pressed=true]{border-color:var(--lumiverse-accent,#ff9ec0);color:var(--lumiverse-accent,#ff9ec0)}
 .sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
 .sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sib .box,.sib .head{background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -73,9 +76,13 @@ export function setup(ctx) {
   const draw = b => { if (b.el) b.el.innerHTML = render(b.data, style, b.open, b.tab, b.name) }
   function mount(id, b) {
     const bubble = ctx.dom.findMessageElement(id)
-    if (!bubble || (b.el && bubble.contains(b.el))) return
+    if (!bubble) return
+    // first real story paragraph, so the board sits under the chapter title
+    const ps = [...bubble.querySelectorAll('p')].filter(p => !p.closest('.sib,details,[class*="easoning"],[class*="hinking"]'))
+    const story = ps.find(p => p.textContent.trim().length > 80) || ps[0]
+    if (b.el && bubble.contains(b.el) && (!story || b.el.nextElementSibling === story)) return
     if (b.el) ctx.dom.uninject(b.el)
-    b.el = ctx.dom.inject(bubble, '<div></div>', 'afterbegin')
+    b.el = ctx.dom.inject(story || bubble, '<div></div>', story ? 'beforebegin' : 'beforeend')
     b.el.addEventListener('click', e => {
       const t = e.target.closest('button')
       if (!t) return
@@ -85,12 +92,31 @@ export function setup(ctx) {
       draw(b)
     })
     b.el.addEventListener('change', e => {
-      style = e.target.value
-      try { localStorage.setItem('sib-style', style) } catch {}
-      boards.forEach(draw)
+      setStyle(e.target.value)
     })
     draw(b)
   }
+
+  function setStyle(v) {
+    style = v
+    try { localStorage.setItem('sib-style', v) } catch {}
+    boards.forEach(draw)
+    paint()
+  }
+  const sample = parse('14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"')
+  let tab = null
+  function paint() {
+    if (!tab) return
+    tab.root.innerHTML = `<div style="padding:14px"><div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(sample, style, true, 1, 'Kai')}</div>`
+  }
+  try {
+    tab = ctx.ui.registerDrawerTab({ id: 'looks', title: 'Infoboard', shortName: 'Board' })
+    tab.root.addEventListener('click', e => {
+      const t = e.target.closest('[data-style]')
+      if (t) setStyle(t.dataset.style)
+    })
+    paint()
+  } catch (e) { console.warn('Infoboard tab failed', e) }
 
   const off = ctx.messages.registerTagInterceptor({ tagName: 'infoboard', removeFromMessage: true }, p => {
     const data = parse(p.content)
@@ -110,5 +136,5 @@ export function setup(ctx) {
   })
   watch.observe(document.body, { childList: true, subtree: true })
 
-  return () => { off(); watch.disconnect(); removeStyle(); ctx.dom.cleanup() }
+  return () => { off(); watch.disconnect(); removeStyle(); tab?.destroy(); ctx.dom.cleanup() }
 }
