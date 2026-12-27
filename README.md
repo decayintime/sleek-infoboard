@@ -26,7 +26,7 @@ The extension asks the AI to start each reply with a short tag, then draws it as
 <infoboard name="Kai">14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"</infoboard>
 ```
 
-The tag stays in the message text. Older `{...}` headers are not converted.
+The tag stays in the message text. Older `{...}` headers in chat history are converted in the prompt only, so the AI follows the new format. Saved messages are not changed.
 
 ## Troubleshooting
 
