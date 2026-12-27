@@ -14,9 +14,20 @@ const clean = m => {
   return m
 }
 
+const sendName = async (chatId, userId) => {
+  try {
+    const { text } = await spindle.macros.resolve('{{user}}', { chatId, userId, commit: false })
+    if (text && !text.includes('{{')) spindle.sendToFrontend({ type: 'name', name: text }, userId)
+  } catch (e) {
+    spindle.log.info('Infoboard: no persona name: ' + e.message)
+  }
+}
+spindle.onFrontendMessage((m, userId) => { if (m?.type === 'name') sendName(m.chatId, userId) })
+
 spindle.registerInterceptor(async (messages, context) => {
   if (context.generationType === 'quiet') return messages
   messages = messages.map(clean)
+  sendName(context.chatId, context.userId)
   let content = PROMPT
   try {
     content = (await spindle.macros.resolve(PROMPT, { chatId: context.chatId, userId: context.userId, commit: false })).text
