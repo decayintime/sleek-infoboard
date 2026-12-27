@@ -1,8 +1,11 @@
-const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline' }
+const STYLES = { circuit: 'Circuit', branch: 'Branch', glass: 'Glass trace', hairline: 'Hairline', cassette: 'Cassette', tags: 'Dog tags', file: 'Case file', ticket: 'Ticket' }
 const CSS = `
-.sib-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.sib-pick button{font:inherit;color:inherit;background:none;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;cursor:pointer}
-.sib-pick [aria-pressed=true]{border-color:var(--lumiverse-accent,#ff9ec0);color:var(--lumiverse-accent,#ff9ec0)}
+.sib-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:none;border:0;color:var(--lumiverse-text-muted,#ccc);cursor:pointer}
+.sib-btn.float{position:fixed;top:56px;right:8px;z-index:50}
+.sib-menu{position:fixed;top:96px;right:10px;z-index:1000;display:grid;gap:2px;min-width:150px;padding:6px;border-radius:14px;background:rgba(30,14,22,.94);border:1px solid rgba(255,255,255,.14);color:#eee}
+.sib-menu[hidden]{display:none}
+.sib-menu button{font:inherit;color:inherit;background:none;border:0;text-align:left;padding:9px 12px;cursor:pointer}
+.sib-menu [aria-pressed=true]{color:var(--lumiverse-accent,#ff9ec0)}
 .sib{--l:var(--lumiverse-accent,#ff9ec0);--g:rgba(255,255,255,.035);--e:rgba(255,255,255,.12);margin:4px 0 14px;font-size:.88em;line-height:1.45;text-align:left;max-width:420px}
 .sib button,.sib select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sib .box,.sib .head{background:var(--g);border:1px solid var(--e);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -23,6 +26,20 @@ const CSS = `
 .sib.glass .row{position:relative;margin-left:6px;padding:6px 0 6px 22px;border-left:1px solid var(--l)}
 .sib.glass .row:nth-child(2){margin-left:18px}
 .sib.glass .row:before{content:'';position:absolute;left:-4px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--l);box-shadow:0 0 8px var(--l)}
+.sib.cassette .box{margin-top:6px;padding:12px 16px;border-radius:10px 10px 22px 22px;border-top:6px solid var(--l)}
+.sib.cassette .head{border-radius:14px}
+.sib .reels{display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.sib .reels i{width:26px;height:26px;border:4px dotted var(--l);border-radius:50%}
+.sib .reels span{width:90px;height:1px;background:var(--e)}
+.sib.cassette .row,.sib.ticket .row,.sib.file .row{padding:7px 0;border-bottom:1px solid var(--e)}
+.sib.tags .row{position:relative;margin:14px 0 0 16px;padding:9px 16px 10px 36px;border:2px solid var(--e);border-radius:28px;background:linear-gradient(135deg,rgba(255,255,255,.12),var(--g))}
+.sib.tags .row:before{content:'';position:absolute;left:14px;top:16px;width:9px;height:9px;border:2px solid var(--l);border-radius:50%}
+.sib.tags .row:after{content:'';position:absolute;left:18px;top:-16px;height:32px;border-left:2px dotted var(--l)}
+.sib.file .head{border-radius:4px 14px 0 0;border-left:4px solid var(--l)}
+.sib.file .box{padding:4px 16px 10px;border-left:4px solid var(--l);border-radius:0 0 4px 4px}
+.sib.file .row>b{font:600 .95em monospace;color:var(--l)}
+.sib.ticket .head{border-radius:16px 16px 0 0;border-bottom:2px dashed var(--l)}
+.sib.ticket .box{padding:4px 18px 12px;border-top:0;border-radius:0 0 16px 16px}
 .sib.hairline .head{border-width:0 0 1px;border-radius:0;background:none;padding:8px 2px}
 .sib.hairline .row{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--e)}
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
@@ -61,10 +78,10 @@ function render(d, style, open, tab, name) {
     <div class="tabs">${rows.map(([n], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${n}</button>`).join('')}</div><div class="box">${rows[tab][1]}</div>`
   else {
     const list = rows.map(([n, v]) => `<div class="row"><b>${n}</b><div>${v}</div></div>`).join('')
-    body = style === 'glass' ? `<div class="box">${list}</div>` : list
+    body = style === 'hairline' ? list : style === 'cassette' ? `<div class="box"><div class="reels"><i></i><span></span><i></i></div>${list}</div>`
+      : ['glass', 'ticket', 'file'].includes(style) ? `<div class="box">${list}</div>` : list
   }
-  const pick = `<select aria-label="Infoboard style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}"${k === style ? ' selected' : ''}>${v}</option>`).join('')}</select>`
-  return `<div class="sib ${style}">${head}${open ? body + pick : ''}</div>`
+  return `<div class="sib ${style}">${head}${open ? body : ''}</div>`
 }
 
 export function setup(ctx) {
@@ -91,9 +108,6 @@ export function setup(ctx) {
       else b.open = !b.open
       draw(b)
     })
-    b.el.addEventListener('change', e => {
-      setStyle(e.target.value)
-    })
     draw(b)
   }
 
@@ -103,20 +117,30 @@ export function setup(ctx) {
     boards.forEach(draw)
     paint()
   }
-  const sample = parse('14:23 | 16.04.2026 | +18°C, Sunny | Moscow, Park | Black hoodie, jeans | Curious, playful, relaxed | Grey sweater, glasses | Friends, 42 days | "I wonder if she noticed me"')
-  let tab = null
+  const btn = document.createElement('button')
+  btn.type = 'button'; btn.className = 'sib-btn'; btn.title = 'Infoboard look'
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4v6l5 5v5M19 4v6l-5 5M12 4v7"/><circle cx="10" cy="20" r="1.6"/><circle cx="12" cy="12" r="1.6"/></svg>'
+  const menu = document.createElement('div')
+  menu.className = 'sib-menu'; menu.hidden = true
   function paint() {
-    if (!tab) return
-    tab.root.innerHTML = `<div style="padding:14px"><div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${render(sample, style, true, 1, 'Kai')}</div>`
+    menu.innerHTML = Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')
   }
-  try {
-    tab = ctx.ui.registerDrawerTab({ id: 'looks', title: 'Infoboard', shortName: 'Board' })
-    tab.root.addEventListener('click', e => {
-      const t = e.target.closest('[data-style]')
-      if (t) setStyle(t.dataset.style)
-    })
-    paint()
-  } catch (e) { console.warn('Infoboard tab failed', e) }
+  btn.addEventListener('click', e => { e.stopPropagation(); paint(); menu.hidden = !menu.hidden })
+  menu.addEventListener('click', e => {
+    e.stopPropagation()
+    const t = e.target.closest('[data-style]')
+    if (t) { setStyle(t.dataset.style); menu.hidden = true }
+  })
+  const close = () => { menu.hidden = true }
+  document.addEventListener('click', close)
+  document.body.append(menu)
+  function placeButton() {
+    const bar = document.querySelector('[data-spindle-mount="chat_actions"]') || document.querySelector('[data-spindle-mount="chat_header_left"]')
+    const host = bar || document.body
+    if (btn.parentElement !== host) host.append(btn)
+    btn.classList.toggle('float', !bar)
+  }
+  placeButton()
 
   const off = ctx.messages.registerTagInterceptor({ tagName: 'infoboard', removeFromMessage: true }, p => {
     const data = parse(p.content)
@@ -132,9 +156,9 @@ export function setup(ctx) {
   const watch = new MutationObserver(() => {
     if (queued) return
     queued = true
-    requestAnimationFrame(() => { queued = false; boards.forEach((b, id) => mount(id, b)) })
+    requestAnimationFrame(() => { queued = false; placeButton(); boards.forEach((b, id) => mount(id, b)) })
   })
   watch.observe(document.body, { childList: true, subtree: true })
 
-  return () => { off(); watch.disconnect(); removeStyle(); tab?.destroy(); ctx.dom.cleanup() }
+  return () => { off(); watch.disconnect(); removeStyle(); btn.remove(); menu.remove(); document.removeEventListener('click', close); ctx.dom.cleanup() }
 }
