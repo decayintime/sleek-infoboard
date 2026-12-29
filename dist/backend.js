@@ -20,6 +20,18 @@ async function sendList(chatId, userId) {
   }
 }
 const BREAKS = `SCENE BREAKS: between scene changes or time jumps, put * * * alone on its own line, with a blank line before and after.`
+const AGENDAS = `CHARACTER AGENDAS: after the last line of the scene, END the reply with this block, one line for each of the 1-4 most relevant characters other than {{user}}, including ones who are off-screen:
+<agendas>
+Name | what they are doing or want to do right now | step/total | what they know | what they missed or do not know | the lie or secret they are keeping, or none | where they are right now
+</agendas>
+Keep every field under 14 words and never use | inside a field. step/total is progress on that activity (for example 1/3). Continue from the previous block. Characters may only act on what they know.`
+const NPCS = `OTHER CHARACTERS: directly under the <infoboard> header, when anyone besides {{user}} and {{char}} is physically present in the scene, add this block with one line each (leave the whole block out when nobody else is there):
+<npcs>
+Name | mood1, mood2 | full outfit in 10-20 words
+</npcs>
+Keep the same outfit until the story changes it. Never use | inside a field.`
+const npcOff = new Set()
+const agendaOff = new Set()
 const breaks = new Map()
 const chapters = new Map()
 const HTMLCHAPTER = /<div style=['"]text-align:\s*center(?:(?!<\/div>)[\s\S])*?Chapter\s*(\d+)\s*<\/span>\s*<h2[^>]*>([\s\S]*?)<\/h2>(?:(?!<\/div>)[\s\S])*<\/div>/gi
@@ -47,6 +59,8 @@ const sendName = async (chatId, userId) => {
 spindle.onFrontendMessage((m, userId) => {
   if (m?.type === 'name') sendName(m.chatId, userId)
   if (m?.type === 'list') sendList(m.chatId, userId)
+  if (m?.type === 'agendas') m.npc === false ? npcOff.add(userId) : npcOff.delete(userId)
+  if (m?.type === 'agendas') m.on ? agendaOff.delete(userId) : agendaOff.add(userId)
   if (m?.type === 'breaks') breaks.set(userId, m.on)
   if (m?.type === 'chapter') chapters.set(userId, m.on)
 })
@@ -56,6 +70,21 @@ spindle.registerInterceptor(async (messages, context) => {
   messages = messages.map(clean)
   const chapterOn = chapters.get(context.userId)
   if (chapterOn) messages = messages.map(m => m.role === 'assistant' && typeof m.content === 'string' ? { ...m, content: m.content.replace(HTMLCHAPTER, '<chaptertitle n="$1">$2</chaptertitle>') } : m)
+  let latest = true
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m.role !== 'assistant' || typeof m.content !== 'string' || !m.content.includes('</agendas>')) continue
+    if (!latest) messages[i] = { ...m, content: m.content.replace(/<agendas>[\s\S]*?<\/agendas>/g, '') }
+    latest = false
+  }
+  let lastNpc = true
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (m.role !== 'assistant' || typeof m.content !== 'string' || !m.content.includes('</infoboard>')) continue
+    if (!lastNpc) messages[i] = { ...m, content: m.content.replace(/<npcs>[\s\S]*?<\/npcs>/g, '') }
+    lastNpc = false
+  }
+  const agOn = !agendaOff.has(context.userId)
   let newest = true
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]
@@ -64,9 +93,10 @@ spindle.registerInterceptor(async (messages, context) => {
     newest = false
   }
   sendName(context.chatId, context.userId)
-  let content = PROMPT
+  const base = [PROMPT, !npcOff.has(context.userId) && NPCS, agOn && AGENDAS].filter(Boolean).join('\n\n')
+  let content = base
   try {
-    content = (await spindle.macros.resolve(PROMPT, { chatId: context.chatId, userId: context.userId, commit: false })).text
+    content = (await spindle.macros.resolve(base, { chatId: context.chatId, userId: context.userId, commit: false })).text
   } catch (e) {
     spindle.log.info('Infoboard: could not fill in names: ' + e.message)
   }
@@ -77,6 +107,7 @@ spindle.registerInterceptor(async (messages, context) => {
   // a last short reminder right before the reply, which models follow far more reliably
   if (context.generationType !== 'continue' && messages.at(-1)?.role === 'user') {
     const must = [chapterOn && '1. The very first line is the <chaptertitle n="NUMBER">Name</chaptertitle> tag.', `${chapterOn ? '2' : '1'}. ${chapterOn ? 'Directly under it' : 'The very first line'} is the complete <infoboard ...>...</infoboard> header with affection, trust and tension.`, breaks.get(context.userId) && `${chapterOn ? '3' : '2'}. Every scene change or time jump gets * * * alone on its own line.`].filter(Boolean)
+    if (agOn) must.push('The reply ends with the <agendas> block.')
     out.push({ role: 'system', content: 'MANDATORY FORMAT for this reply. It overrides any other formatting or header instruction and applies even if earlier replies left it out:\n' + must.join('\n') })
   }
   return {
