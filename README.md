@@ -13,6 +13,9 @@ A glassy, collapsible scene header for [Lumiverse](https://github.com/prolix-oc/
 - **Extras**, each switchable: separate scene-break style, chapter ending, drop cap.
 - **Menu style**: drop-down, pillars or all open, and hide the sections you do not use.
 - **Tap to open or close** each board.
+- **Other characters:** mood and outfit on an "Also here" card (switchable).
+- **Day of the week**, worked out from the date.
+- **Character agendas:** what each one is doing, knows and is fibbing about, on a perforated ticket at the end of the reply. Weekday, where, knows, missed, fibs and moons each switch on or off in the Board tab.
 - **Automatic weather emoji**, with a moon for clear nights.
 - **Built-in prompt:** nothing to paste, no regex scripts.
 
