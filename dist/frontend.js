@@ -91,6 +91,19 @@ div.sib-ch.scifi{text-align:left;max-width:360px;margin-inline:auto}.sib-ch.scif
 .sib.hairline .row>b{width:54px;flex:none;font-weight:400;opacity:.55;overflow-wrap:anywhere}
 `
 const CHAPTERS = { off: 'Off', classic: 'Classic', web: 'Web novel', baroque: 'Baroque', gothic: 'Gothic', botanic: 'Botanical', scifi: 'Sci-fi', minimal: 'Minimal' }
+// display only: the AI and the day/night icons keep using what was written
+const units = { clock: '24', temp: 'C' }
+const clock = t => String(t).replace(/^\s*(\d{1,2}):(\d{2})(\s*[ap]\.?m\.?)?/i, (m, h, min, ap) => {
+  h = +h
+  if (ap) h = h % 12 + (/p/i.test(ap) ? 12 : 0)
+  return units.clock === '12' ? `${h % 12 || 12}:${min} ${h < 12 ? 'AM' : 'PM'}` : `${String(h).padStart(2, '0')}:${min}`
+})
+const temp = w => String(w).replace(/([+\-−]?\d+(?:\.\d+)?)\s*°\s*([CF])/gi, (m, v, u) => {
+  u = u.toUpperCase()
+  if (u === units.temp) return m
+  const n = +v.replace('−', '-'), out = Math.round(u === 'C' ? n * 9 / 5 + 32 : (n - 32) * 5 / 9)
+  return `${units.temp === 'C' && out > 0 ? '+' : ''}${out}°${units.temp}`
+})
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
 
 const CLOUD = '<path class="f" d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.600-1A4.500 4.500 0 0 1 17 18z"/>'
@@ -128,13 +141,13 @@ function parse(text) {
 
 const glides = new Map()
 function special(d, style, open, tab, name) {
-  const wx = icon(d.weather, d.time), t = esc(d.time), place = esc(d.place), n = esc(name)
+  const wx = icon(d.weather, d.time), t = esc(clock(d.time)), place = esc(d.place), n = esc(name)
   const btn = (cls, html) => `<button class="${cls}" data-open aria-expanded="${open}">${html}</button>`
   const chips = v => `<div class="chips">${String(v || '').split(',').map(x => `<span>${esc(x.trim())}</span>`).join('')}</div>`
   const me = esc(d.user || 'User')
   const who = [[me, esc(d.mine)], [n, chips(d.mood) + esc(d.theirs)], ['Bond', chips(d.bond) + `<em>“${esc(d.thought)}”</em>`]]
   const ini = [me[0], n[0], '♥']
-  if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(d.weather)}</em><small>${svg('pin')} ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
+  if (style === 'signal') return btn('sg-head', `<i>${wx}</i><span><b>${t}</b> <small>${esc(d.date)}</small><em>${esc(temp(d.weather))}</em><small>${svg('pin')} ${place}</small></span><u>${open ? '×' : '⌄'}</u>`)
     + (open ? who.map(([w, v], i) => `${i ? `<div class="wire w${i}"></div>` : ''}<div class="node n${i}"><div class="who"><i>${ini[i]}</i><b>${w}</b></div><div class="card">${v}</div></div>`).join('') : '')
   if (style === 'horizon') {
     const h = parseInt(d.time, 10) + parseInt(d.time.split(':')[1], 10) / 60, day = h >= 6 && h < 18, f = ((h + (day ? 18 : 6)) % 24) / 12
@@ -142,7 +155,7 @@ function special(d, style, open, tab, name) {
     const key = `${d.date} ${d.time} ${open}`
     if (!glides.has(key)) glides.set(key, Date.now())
     const go = `offset-distance:${(f * 100).toFixed(1)}%;animation-delay:-${((Date.now() - glides.get(key)) / 1000).toFixed(2)}s`
-    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><g class="orb" style="${go}"><circle r="13"/>${icon(d.weather, d.time, 'x="-9" y="-9" width="18" height="18"')}</g></svg><b>${t}</b><span>${esc(d.weather)}</span><small>${place} · ${esc(d.date)}</small>`)
+    return btn('hz', `<svg viewBox="0 0 300 80"><path class="arc" d="M16 72Q150 -36 284 72"/><path class="land" d="M0 72H300"/><g class="orb" style="${go}"><circle r="13"/>${icon(d.weather, d.time, 'x="-9" y="-9" width="18" height="18"')}</g></svg><b>${t}</b><span>${esc(temp(d.weather))}</span><small>${place} · ${esc(d.date)}</small>`)
       + (open ? `<div class="seg">${who.map(([w], i) => `<button data-tab="${i}" aria-pressed="${i === tab}">${w}</button>`).join('')}</div><div class="card">${who[tab][1]}</div>` : '')
   }
   if (style === 'heart' || style === 'dash') {
@@ -150,7 +163,7 @@ function special(d, style, open, tab, name) {
     const path = '<svg viewBox="0 0 24 22"><path d="M12 21C5 16 1.500 12.500 1.500 7.500A5.500 5.500 0 0 1 12 5a5.500 5.500 0 0 1 10.500 2.500C22.500 12.500 19 16 12 21z"/></svg>'
     const hearts = `<span class="hearts">${[...Array(10)].map((_, i) => `<i>${path}<u style="width:${Math.max(0, Math.min(1, (st[0] || 0) / 10 - i)) * 100}%">${path}</u></i>`).join('')}</span>`
     const note = st[0] == null ? '<small class="dim">Meters fill in from your next reply</small>' : ''
-    const head = btn('tile top', `<span>${icon(d.weather, d.time)}</span><span><b>${t}</b> <small>${esc(d.date)}</small><br><small>${esc(d.weather)} · ${place}</small></span>`)
+    const head = btn('tile top', `<span>${icon(d.weather, d.time)}</span><span><b>${t}</b> <small>${esc(d.date)}</small><br><small>${esc(temp(d.weather))} · ${place}</small></span>`)
     if (style === 'heart') return head + `<div class="tile">${hearts}<div class="dim">${esc(d.bond)} · ${val(0)}</div>${note}</div>`
       + (open ? `<div class="tile">${names.map((k, i) => `<div class="meter m${i}"><span>${k}</span><span>${val(i)}</span><s><u style="width:${st[i] || 0}%"></u></s></div>`).join('')}</div>${who.map(([w, v]) => `<div class="tile"><b>${w}</b>${v}</div>`).join('')}` : '')
     return head + (open ? `<div class="grid">${names.map((k, i) => `<div class="tile gauge m${i}"><s style="--v:${st[i] || 0}"><span>${val(i)}</span></s><small>${k}</small></div>`).join('')}</div>
@@ -161,12 +174,12 @@ function special(d, style, open, tab, name) {
     return `<div class="dial${open ? ' big' : ''}">${(open ? spin : [[0, 48]]).map(([, r]) => `<div class="track" style="inset:${50 - r}%"></div>`).join('')}${btn('core', `<b>${t}</b><small>${wx}</small>`)}
       ${open ? who.map(([w], i) => { const [sec, r, dir] = spin[i], at = `-${(Date.now() / 1000 % sec).toFixed(2)}s`, back = dir ? 'normal' : 'reverse'
         return `<div class="ring" style="animation-duration:${sec}s;animation-direction:${dir || 'normal'};animation-delay:${at};rotate:${i * 120}deg"><button class="sat" style="top:${50 - r}%;rotate:${-i * 120}deg;animation-duration:${sec}s;animation-direction:${back};animation-delay:${at}" data-tab="${i}" aria-pressed="${i === tab}">${w.split(' ')[0]}</button></div>` }).join('') : ''}</div>
-      <div class="cap">${esc(d.weather)} · ${place} · ${esc(d.date)}</div>${open ? `<div class="card">${who[tab][1]}</div>` : ''}`
+      <div class="cap">${esc(temp(d.weather))} · ${place} · ${esc(d.date)}</div>${open ? `<div class="card">${who[tab][1]}</div>` : ''}`
   }
-  if (style === 'lock') return btn('clock', `<small>${esc(d.date)}</small><b>${t}</b><span>${wx} ${esc(d.weather)}</span><small>${place}</small>`)
+  if (style === 'lock') return btn('clock', `<small>${esc(d.date)}</small><b>${t}</b><span>${wx} ${esc(temp(d.weather))}</span><small>${place}</small>`)
     + (open ? who.map(([w, v], i) => `<div class="note"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('') : '')
-  return btn('isle', `<span>${wx}</span><b>${t}</b><span>${esc(d.weather.split(',')[0])}</span>`)
-    + (open ? `<div class="sheet"><small>${esc(d.weather)} · ${place} · ${esc(d.date)}</small>${who.map(([w, v], i) => `<div class="line"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('')}</div>` : '')
+  return btn('isle', `<span>${wx}</span><b>${t}</b><span>${esc(temp(d.weather).split(',')[0])}</span>`)
+    + (open ? `<div class="sheet"><small>${esc(temp(d.weather))} · ${place} · ${esc(d.date)}</small>${who.map(([w, v], i) => `<div class="line"><i>${ini[i]}</i><div><b>${w}</b>${v}</div></div>`).join('')}</div>` : '')
 }
 
 // left half is drawn once and mirrored for the right
@@ -218,7 +231,7 @@ function themed(d, style, open, name) {
       : ART.scifi[0]
   const sec = (t, v) => `<div class="sec"><b>${t}</b>${v}</div>`
   const meters = `<div class="st">${['Affection', 'Trust', 'Tension'].map((k, i) => `<div><small>${k} ${st[i] ?? '–'}</small><s><u style="width:${st[i] || 0}%"></u></s></div>`).join('')}</div>`
-  return `${crown}<button class="th" data-open aria-expanded="${open}"><b>${esc(d.time)}</b><span>${icon(d.weather, d.time)} ${esc(d.weather)}</span><small>${esc(d.place)} · ${esc(d.date)}</small></button>${meters}<small>${esc(d.bond)}</small>`
+  return `${crown}<button class="th" data-open aria-expanded="${open}"><b>${esc(clock(d.time))}</b><span>${icon(d.weather, d.time)} ${esc(temp(d.weather))}</span><small>${esc(d.place)} · ${esc(d.date)}</small></button>${meters}<small>${esc(d.bond)}</small>`
     + (open ? sec(esc(d.user || 'User'), esc(d.mine)) + sec(esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`) + sec('Thought', `<em>“${esc(d.thought)}”</em>`) : '') + ART[style][1]
 }
 
@@ -229,8 +242,8 @@ function render(d, style, open, tab, name) {
     [esc(d.user || 'User'), esc(d.mine)],
     [esc(name), `<div class="dim">${esc(d.mood)}</div>${esc(d.theirs)}`],
     ['Bond', `<div class="dim">${esc(d.bond)}</div><em>“${esc(d.thought)}”</em>`]]
-  const head = `<button class="head" data-open aria-expanded="${open}"><span class="time">${esc(d.time)}</span>
-    <span class="sum">${icon(d.weather, d.time)} ${esc(d.weather)}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
+  const head = `<button class="head" data-open aria-expanded="${open}"><span class="time">${esc(clock(d.time))}</span>
+    <span class="sum">${icon(d.weather, d.time)} ${esc(temp(d.weather))}<small>${esc(d.place)}, ${esc(d.date)}</small></span><span>${open ? '−' : '+'}</span></button>`
   let body = ''
   if (style === 'circuit') body = rows.map(([n, v], i) => {
     const x = 26.5 - i * 10
@@ -252,6 +265,9 @@ export function setup(ctx) {
   try { const c = localStorage.getItem('sib-chapter'); if (CHAPTERS[c]) chapter = c } catch {}
   const sendChapter = () => ctx.sendToBackend({ type: 'chapter', on: chapter !== 'off' })
   sendChapter()
+  for (const k in units) try { const v = localStorage.getItem('sib-' + k); if (v) units[k] = v } catch {}
+  const pickUnits = () => [['Time', 'clock', [['24', '24-hour'], ['12', 'AM / PM']]], ['Temperature', 'temp', [['C', '°C'], ['F', '°F']]]]
+    .map(([label, k, opts]) => `<small>${label}</small><div class="sib-pick">${opts.map(([v, text]) => `<button data-unit="${k}:${v}" aria-pressed="${units[k] === v}">${text}</button>`).join('')}</div>`).join('')
   const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
   let opened = new Set()
   try { user = localStorage.getItem('sib-user') || ''; opened = new Set(JSON.parse(localStorage.getItem('sib-open') || '[]')) } catch {}
@@ -330,12 +346,13 @@ export function setup(ctx) {
   const setColour = c => { colour = c; tint(c); save('sib-colour', c) }
   function panel() {
     const last = [...boards.values()].filter(b => b.data).pop()
-    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div><small>Chapter heading</small><div class="sib-pick">${Object.entries(CHAPTERS).map(([k, v]) => `<button data-chapter="${k}" aria-pressed="${k === chapter}">${v}</button>`).join('')}</div>${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
+    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${pickUnits()}<small>Chapter heading</small><div class="sib-pick">${Object.entries(CHAPTERS).map(([k, v]) => `<button data-chapter="${k}" aria-pressed="${k === chapter}">${v}</button>`).join('')}</div>${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
   }
   function pick(e) {
     e.stopPropagation()
     const t = e.target.closest('button')
     if (t && 'colour' in t.dataset) { setColour(t.dataset.colour); paint() }
+    else if (t?.dataset.unit) { const [k, v] = t.dataset.unit.split(':'); units[k] = v; save('sib-' + k, v); boards.forEach(draw); paint() }
     else if (t?.dataset.chapter) { chapter = t.dataset.chapter; save('sib-chapter', chapter); sendChapter(); boards.forEach(draw); paint() }
     else if (t?.dataset.style) { previewOpen = t.dataset.style !== 'lock'; setStyle(t.dataset.style) }
     else if (t && 'open' in t.dataset) { previewOpen = !previewOpen; paint() }
