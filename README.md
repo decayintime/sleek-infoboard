@@ -10,6 +10,8 @@ A glassy, collapsible scene header for [Lumiverse](https://github.com/prolix-oc/
 - **AM / PM or 24-hour, °C or °F**, in the Board tab.
 - **Scene breaks** that match the chapter look (on or off), plus **one-tap sets** for Gothic, Botanical and Sci-fi.
 - **Chapter list** in the Board tab: tap a title to jump there. Needs the chat permission (used only to read).
+- **Extras**, each switchable: separate scene-break style, chapter ending, drop cap, and a relationship history chart.
+- **Menu style**: drop-down, pillars or all open.
 - **Tap to open or close** each board.
 - **Automatic weather emoji**, with a moon for clear nights.
 - **Built-in prompt:** nothing to paste, no regex scripts.
