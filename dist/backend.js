@@ -7,21 +7,14 @@ NUMBER is the previous chapter's number plus 1 (start at 1). Give a fresh, short
 async function sendList(chatId, userId) {
   try {
     const all = await spindle.chat.getMessages(chatId)
-    const list = [], history = []
-    for (const m of all) {
-      if (m.role === 'user' || m.is_user) continue
-      const tag = String(m.content ?? '').match(/<infoboard\b[^>]*>/i)?.[0]
-      if (!tag) continue
-      const stats = ['affection', 'trust', 'tension'].map(k => { const v = parseInt(tag.match(new RegExp(k + '=["\']?(\\d+)', 'i'))?.[1], 10); return isNaN(v) ? null : Math.min(100, v) })
-      if (stats.some(v => v !== null)) history.push(stats)
-    }
+    const list = []
     all.forEach(m => {
       if (m.role === 'user' || m.is_user) return
       const text = String(m.content ?? '')
       const hit = text.match(/<chaptertitle n=["']?([^"'>]*)["']?>([\s\S]*?)<\/chaptertitle>/i) || text.match(/Chapter\s*(\d+)\s*<\/span>\s*<h2[^>]*>([\s\S]*?)<\/h2>/i)
       if (hit) list.push({ id: m.id, n: hit[1], title: hit[2].trim() })
     })
-    spindle.sendToFrontend({ type: 'list', chatId, list, history, ids: all.map(m => m.id) }, userId)
+    spindle.sendToFrontend({ type: 'list', chatId, list, ids: all.map(m => m.id) }, userId)
   } catch (e) {
     spindle.sendToFrontend({ type: 'list', chatId, error: String(e?.message || e) }, userId)
   }
@@ -80,8 +73,14 @@ spindle.registerInterceptor(async (messages, context) => {
   if (chapterOn) content = CHAPTER + '\n\n' + content
   if (breaks.get(context.userId)) content += '\n\n' + BREAKS
   const at = Math.max(0, messages.length - 1)
+  const out = [...messages.slice(0, at), { role: 'system', content }, ...messages.slice(at)]
+  // a last short reminder right before the reply, which models follow far more reliably
+  if (context.generationType !== 'continue' && messages.at(-1)?.role === 'user') {
+    const must = [chapterOn && '1. The very first line is the <chaptertitle n="NUMBER">Name</chaptertitle> tag.', `${chapterOn ? '2' : '1'}. ${chapterOn ? 'Directly under it' : 'The very first line'} is the complete <infoboard ...>...</infoboard> header with affection, trust and tension.`, breaks.get(context.userId) && `${chapterOn ? '3' : '2'}. Every scene change or time jump gets * * * alone on its own line.`].filter(Boolean)
+    out.push({ role: 'system', content: 'MANDATORY FORMAT for this reply. It overrides any other formatting or header instruction and applies even if earlier replies left it out:\n' + must.join('\n') })
+  }
   return {
-    messages: [...messages.slice(0, at), { role: 'system', content }, ...messages.slice(at)],
+    messages: out,
     breakdown: [{ messageIndex: at, name: 'Infoboard header' }],
   }
 })

@@ -69,10 +69,10 @@ div.sib-ch.scifi{text-align:left;max-width:360px;margin-inline:auto}.sib-ch.scif
 [data-sib-hidden]{display:none!important}div.sib-ch.sib-brk{text-align:center;opacity:.9;margin:1.4em 0}
 .sib-toc{display:flex;flex-direction:column;gap:4px;max-height:300px;overflow-y:auto;margin:6px 0}.sib-toc button{text-align:left;background:none;color:inherit;font:inherit;border:0;border-bottom:1px solid rgba(128,128,128,.35);padding:9px 2px}.sib-toc small{opacity:.6;margin-right:8px}
 div.sib-ch.sib-end small{display:block;margin-top:6px;font:italic .95em Georgia,serif;opacity:.7}
-[data-sib-drop]::first-letter{float:left;font:400 3.3em/.95 Georgia,serif;padding:2px 8px 0 0;color:var(--sib-accent,var(--lumiverse-accent,#ff9ec0))}[data-sib-drop=gothic]::first-letter{font-family:'SibGoth',serif}
+[data-sib-drop]::first-letter{float:left!important;font:400 3.3em/.95 Georgia,serif!important;padding:2px 8px 0 0!important;color:var(--sib-accent,var(--lumiverse-accent,#ff9ec0))!important;-webkit-text-fill-color:currentColor!important}[data-sib-drop=gothic]::first-letter{font-family:'SibGoth',serif!important}.sib-page p{margin:8px 0;font-size:.85em;line-height:1.55}
 .sib-panel{padding:14px}.sib-row{border-bottom:1px solid rgba(255,255,255,.12)}.sib-sec{display:flex;width:100%;align-items:baseline;gap:12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:13px 2px;text-align:left}.sib-sec i{font:400 .95em Georgia,serif;font-style:normal;opacity:.55}.sib-sec span{letter-spacing:.14em;text-transform:uppercase;font-size:.82em}.sib-row .sib-sec:after{content:'+';margin-left:auto;opacity:.6}.sib-row .sib-sec[aria-expanded=true]:after{content:'−'}.sib-sec[aria-expanded=true]{color:var(--sib-accent,var(--lumiverse-accent,#ff9ec0))}
 .sib-body{padding:6px 0 12px}.sib-body h4{margin:4px 0 8px;font:400 1em Georgia,serif;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:4px}
-.sib-pillars{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:8px}.sib-pillars .sib-sec{flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;height:148px;padding:10px 0;border:1px solid rgba(255,255,255,.14);border-radius:99px 99px 6px 6px;background:linear-gradient(rgba(255,255,255,.11),rgba(255,255,255,.01))}.sib-pillars i{border-bottom:1px solid;line-height:1.3}.sib-pillars span{writing-mode:vertical-rl;font-size:.72em}.sib-pillars [aria-expanded=true]{border-color:currentColor}
+.sib-pillars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin-bottom:8px}.sib-pillars .sib-sec{flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;height:148px;padding:10px 0;border:1px solid rgba(255,255,255,.14);border-radius:99px 99px 6px 6px;background:linear-gradient(rgba(255,255,255,.11),rgba(255,255,255,.01))}.sib-pillars i{border-bottom:1px solid;line-height:1.3}.sib-pillars span{writing-mode:vertical-rl;font-size:.72em}.sib-pillars [aria-expanded=true]{border-color:currentColor}
 @media(prefers-reduced-motion:reduce){.sib *{animation:none!important}}
 .sib.circuit .head{border-radius:28px 28px 28px 0}.sib.circuit circle{fill:var(--l)}
 .sib.signal{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 45%,rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.22)}
@@ -352,13 +352,6 @@ export function setup(ctx) {
   const chips = (label, k, list) => `<small>${label}</small><div class="sib-pick">${list.map(([v, t]) => `<button data-opt="${k}:${v}" aria-pressed="${opts[k] === v}">${t}</button>`).join('')}</div>`
   const pickExtras = () => chips('Break style', 'brk', [['match', 'Match chapter'], ['simple', 'Simple'], ['baroque', 'Baroque'], ['gothic', 'Gothic'], ['botanic', 'Botanical'], ['scifi', 'Sci-fi']])
     + chips('Chapter ending', 'end', [['on', 'On'], ['off', 'Off']]) + chips('Drop cap', 'drop', [['on', 'On'], ['off', 'Off']])
-  function chart() {
-    const h = (toc.history || []).slice(-40)
-    if (h.length < 2) return ''
-    const colours = ['var(--sib-accent,#ff9ec0)', '#8fd3ff', '#ff5d73']
-    const line = i => h.map((s, x) => s[i] == null ? '' : `${(x * 300 / (h.length - 1)).toFixed(1)},${(82 - s[i] * .8).toFixed(1)}`).join(' ')
-    return `<small>Relationship history</small><svg viewBox="-4 0 308 86" style="width:100%">${colours.map((c, i) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${line(i)}"/>`).join('')}</svg><div>${['Affection', 'Trust', 'Tension'].map((n, i) => `<small style="color:${colours[i]};margin-right:12px">● ${n} ${h.at(-1)[i] ?? '–'}</small>`).join('')}</div>`
-  }
   const pickToc = () => `<small>Chapters</small><div class="sib-pick"><button data-toc>Refresh list</button></div>` + (
     toc.error ? `<p>Couldn't read the chat. Allow the chat permission for this extension, then refresh.<br><small>${esc(toc.error)}</small></p>`
     : !toc.list ? '' : !toc.list.length ? '<p>No chapters in this chat yet.</p>'
@@ -435,16 +428,24 @@ export function setup(ctx) {
   let layout = 'drop', sec = ''
   try { layout = localStorage.getItem('sib-layout') || layout } catch {}
   const chipsFor = (map, key, current) => `<div class="sib-pick">${Object.entries(map).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${k === current}">${v}</button>`).join('')}</div>`
+  let hidden = []
+  try { hidden = (localStorage.getItem('sib-hidden') || '').split(',').filter(Boolean) } catch {}
+  function sample_page() {
+    const look = brkLook(), orn = `<div class="sib-ch sib-brk ${ART[look] ? look : ''}">${ART[look]?.[1] || '◇ ◆ ◇'}`
+    const drop = opts.drop === 'on' ? ` data-sib-drop="${chapter === 'gothic' ? 'gothic' : 'serif'}"` : ''
+    return `<small>Preview</small><div class="sib-page">${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}<p${drop}>The rain had not let up since noon, and the kettle was already on its second round.</p>${breaks ? orn + '</div>' : ''}<p>Later, the list was still on the counter.</p>${opts.end === 'on' ? orn.replace('sib-brk', 'sib-brk sib-end') + '<small>To be continued</small></div>' : ''}</div>`
+  }
   function panel() {
     const last = [...boards.values()].filter(b => b.data).pop()
     const sections = [
       ['Theme', () => pickSets() + '<small>Colour</small>' + swatches()],
       ['Board', () => chipsFor(STYLES, 'style', style) + render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')],
-      ['Chapter', () => '<small>Heading</small>' + chipsFor(CHAPTERS, 'chapter', chapter) + pickBreaks() + pickExtras() + heading({ n: 6, title: 'The Grocery Challenge' }, chapter)],
+      ['Chapter', () => '<small>Heading</small>' + chipsFor(CHAPTERS, 'chapter', chapter) + pickBreaks() + pickExtras() + sample_page()],
       ['Units', () => pickUnits()],
-      ['Story', () => pickToc() + chart()],
-      ['Menu', () => '<small>Menu style</small>' + chipsFor({ drop: 'Drop-down', pillar: 'Pillars', flat: 'All open' }, 'layout', layout)]
-    ]
+      ['Story', () => pickToc()],
+      ['Menu', () => '<small>Menu style</small>' + chipsFor({ drop: 'Drop-down', pillar: 'Pillars', flat: 'All open' }, 'layout', layout)
+        + '<small>Show in menu (tap to hide)</small><div class="sib-pick">' + ['Theme', 'Board', 'Chapter', 'Units', 'Story'].map(n => `<button data-show="${n}" aria-pressed="${!hidden.includes(n)}">${n}</button>`).join('') + '</div>']
+    ].filter(x => !hidden.includes(x[0]))
     const num = i => String(i + 1).padStart(2, '0')
     const head = ([name], i) => `<button class="sib-sec" data-sec="${name}" aria-expanded="${sec === name}"><i>${num(i)}</i><span>${name}</span></button>`
     let body
@@ -458,6 +459,7 @@ export function setup(ctx) {
     const t = e.target.closest('button')
     if (t && 'colour' in t.dataset) { setColour(t.dataset.colour); paint() }
     else if (t?.dataset.sec) { sec = sec === t.dataset.sec ? '' : t.dataset.sec; if (sec === 'Story') askList(); paint() }
+    else if (t?.dataset.show) { const n = t.dataset.show; hidden = hidden.includes(n) ? hidden.filter(x => x !== n) : [...hidden, n]; save('sib-hidden', hidden.join(',')); paint() }
     else if (t?.dataset.layout) { layout = t.dataset.layout; save('sib-layout', layout); paint() }
     else if (t?.dataset.opt) { const [k, v] = t.dataset.opt.split(':'); opts[k] = v; save('sib-' + k, v); boards.forEach(draw); later(); paint() }
     else if (t && 'toc' in t.dataset) askList()
