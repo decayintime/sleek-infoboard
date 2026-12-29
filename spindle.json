@@ -1,12 +1,13 @@
 {
- "version": "2.10.0",
+ "version": "2.12.0",
  "name": "Sleek Infoboard",
  "identifier": "sleek_infoboard",
  "author": "decayintime",
  "github": "https://github.com/decayintime/sleek-infoboard",
  "homepage": "https://github.com/decayintime/sleek-infoboard",
  "permissions": [
-  "interceptor"
+  "interceptor",
+  "chat_mutation"
  ],
  "entry_frontend": "dist/frontend.js",
  "entry_backend": "dist/backend.js"
