@@ -66,6 +66,8 @@ div.sib-ch.scifi{text-align:left;max-width:360px;margin-inline:auto}.sib-ch.scif
 .sib.gothic{border:1px solid var(--l);border-radius:150px 150px 6px 6px;outline:1px solid var(--e);outline-offset:4px;background:var(--g)}.sib.gothic .th b,.sib.gothic b{font-family:'SibGoth',serif;font-weight:400}.sib.gothic .sec>b{font-size:1.4em}
 .sib.botanic{border-block:1px solid var(--l);font-family:'Cinzel',Georgia,serif}
 .sib.scifi{text-align:left;font-family:monospace;background:var(--g);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}.sib.scifi .th b{font-family:'Orbitron',monospace}.sib.scifi .sec{border-left:2px solid var(--l);padding-left:10px;margin-top:8px}.sib.scifi .st s{height:8px}.sib.scifi .st u{background:repeating-linear-gradient(90deg,var(--l) 0 5px,transparent 5px 8px)}
+[data-sib-hidden]{display:none!important}div.sib-ch.sib-brk{text-align:center;opacity:.9;margin:1.4em 0}
+.sib-toc{display:flex;flex-direction:column;gap:4px;max-height:300px;overflow-y:auto;margin:6px 0}.sib-toc button{text-align:left;background:none;color:inherit;font:inherit;border:0;border-bottom:1px solid rgba(128,128,128,.35);padding:9px 2px}.sib-toc small{opacity:.6;margin-right:8px}
 @media(prefers-reduced-motion:reduce){.sib *{animation:none!important}}
 .sib.circuit .head{border-radius:28px 28px 28px 0}.sib.circuit circle{fill:var(--l)}
 .sib.signal{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 45%,rgba(255,255,255,.06));border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.22)}
@@ -265,6 +267,13 @@ export function setup(ctx) {
   try { const c = localStorage.getItem('sib-chapter'); if (CHAPTERS[c]) chapter = c } catch {}
   const sendChapter = () => ctx.sendToBackend({ type: 'chapter', on: chapter !== 'off' })
   sendChapter()
+  let breaks = true
+  try { breaks = localStorage.getItem('sib-breaks') !== 'off' } catch {}
+  const sendBreaks = () => ctx.sendToBackend({ type: 'breaks', on: breaks })
+  sendBreaks()
+  const SETS = { gothic: 'Gothic', botanic: 'Botanical', scifi: 'Sci-fi' }
+  const pickSets = () => `<small>One-tap sets</small><div class="sib-pick">${Object.entries(SETS).map(([k, v]) => `<button data-set="${k}" aria-pressed="${k === style && k === chapter && breaks}">${v}</button>`).join('')}</div>`
+  const pickBreaks = () => `<small>Scene breaks</small><div class="sib-pick">${[['on', 'On'], ['off', 'Off']].map(([k, v]) => `<button data-breaks="${k}" aria-pressed="${(k === 'on') === breaks}">${v}</button>`).join('')}</div>`
   for (const k in units) try { const v = localStorage.getItem('sib-' + k); if (v) units[k] = v } catch {}
   const pickUnits = () => [['Time', 'clock', [['24', '24-hour'], ['12', 'AM / PM']]], ['Temperature', 'temp', [['C', '°C'], ['F', '°F']]]]
     .map(([label, k, opts]) => `<small>${label}</small><div class="sib-pick">${opts.map(([v, text]) => `<button data-unit="${k}:${v}" aria-pressed="${units[k] === v}">${text}</button>`).join('')}</div>`).join('')
@@ -292,11 +301,52 @@ export function setup(ctx) {
     const root = el.shadowRoot || el
     return /^\s*chapter\s*\d+/i.test(root.textContent) && (el.matches('h1,h2,h3') || !!root.querySelector?.('h1,h2,h3') || root.textContent.trim().length < 80)
   }
+  // swaps the plain * * * (or ---) between scenes for an ornament that matches the chapter look
+  function sceneBreaks(bubble) {
+    const want = breaks ? chapter : ''
+    bubble.querySelectorAll('.sib-brk').forEach(x => {
+      const old = x.nextElementSibling
+      if (x.dataset.look === want && old?.hasAttribute('data-sib-hidden')) return
+      old?.removeAttribute('data-sib-hidden'); x.remove()
+    })
+    if (!breaks) return
+    for (const el of blocks(bubble)) {
+      if (!(el.matches('hr') || (el.matches('p') && /^\s*([*◇◆⁂~]\s*){3,}$/.test(el.textContent)))) continue
+      if (el.hasAttribute('data-sib-hidden')) continue
+      const x = document.createElement('div')
+      x.className = `sib-ch sib-brk ${ART[chapter] ? chapter : ''}`
+      x.setAttribute('data-sib', ''); x.dataset.look = chapter
+      x.innerHTML = ART[chapter]?.[1] || '◇ ◆ ◇'
+      el.setAttribute('data-sib-hidden', ''); el.before(x)
+    }
+  }
+  let toc = { list: null }, jumping = 0
+  const askList = () => { const c = ctx.getActiveChat?.(); if (c?.chatId) ctx.sendToBackend({ type: 'list', chatId: c.chatId }) }
+  const pickToc = () => `<small>Chapters</small><div class="sib-pick"><button data-toc>Refresh list</button></div>` + (
+    toc.error ? `<p>Couldn't read the chat. Allow the chat permission for this extension, then refresh.<br><small>${esc(toc.error)}</small></p>`
+    : !toc.list ? '' : !toc.list.length ? '<p>No chapters in this chat yet.</p>'
+    : `<div class="sib-toc">${toc.list.map(c => `<button data-jump="${esc(c.id)}"><small>${esc(c.n)}</small> ${esc(c.title)}</button>`).join('')}</div>`)
+  // messages far away aren't on the page yet, so scroll toward the target until it appears
+  async function jump(id) {
+    const run = ++jumping, target = toc.ids.indexOf(id)
+    for (let step = 0; step < 300 && run === jumping; step++) {
+      const el = ctx.dom.findMessageElement(id)
+      if (el) return el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      const shown = [...document.querySelectorAll('[data-message-id]')]
+      let box = shown[0]?.parentElement
+      while (box && !(box.scrollHeight > box.clientHeight + 5 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+      if (!box) return
+      const first = toc.ids.indexOf(shown[0].getAttribute('data-message-id'))
+      box.scrollBy(0, (target < first ? -1 : 1) * box.clientHeight * .8)
+      await new Promise(r => setTimeout(r, 120))
+    }
+  }
   function mount(id, b) {
     if (generating && id === ctx.messages.getLatestMessageId()) return
     const bubble = ctx.dom.findMessageElement(id)
     if (!bubble) return
-    const list = blocks(bubble)
+    sceneBreaks(bubble)
+    const list = blocks(bubble).filter(el => !el.hasAttribute('data-sib-hidden'))
     // nothing rendered yet: wait for the next change instead of dropping to the bottom
     if (!list.length) return
     let at = list.findIndex((el, i) => i < 5 && isHeading(el)), after = at >= 0
@@ -346,14 +396,18 @@ export function setup(ctx) {
   const setColour = c => { colour = c; tint(c); save('sib-colour', c) }
   function panel() {
     const last = [...boards.values()].filter(b => b.data).pop()
-    return `<div style="padding:14px">${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${pickUnits()}<small>Chapter heading</small><div class="sib-pick">${Object.entries(CHAPTERS).map(([k, v]) => `<button data-chapter="${k}" aria-pressed="${k === chapter}">${v}</button>`).join('')}</div>${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
+    return `<div style="padding:14px">${pickSets()}${swatches()}<div class="sib-pick">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" aria-pressed="${k === style}">${v}</button>`).join('')}</div>${pickUnits()}${pickBreaks()}${pickToc()}<small>Chapter heading</small><div class="sib-pick">${Object.entries(CHAPTERS).map(([k, v]) => `<button data-chapter="${k}" aria-pressed="${k === chapter}">${v}</button>`).join('')}</div>${heading({ n: 6, title: 'The Grocery Challenge' }, chapter)}${render(last?.data || sample, style, previewOpen, previewTab, last?.name || 'Kai')}</div>`
   }
   function pick(e) {
     e.stopPropagation()
     const t = e.target.closest('button')
     if (t && 'colour' in t.dataset) { setColour(t.dataset.colour); paint() }
+    else if (t && 'toc' in t.dataset) askList()
+    else if (t?.dataset.jump) jump(t.dataset.jump)
+    else if (t?.dataset.breaks) { breaks = t.dataset.breaks === 'on'; save('sib-breaks', t.dataset.breaks); sendBreaks(); boards.forEach(draw); later(); paint() }
+    else if (t?.dataset.set) { const k = t.dataset.set; chapter = k; breaks = true; save('sib-chapter', k); save('sib-breaks', 'on'); sendChapter(); sendBreaks(); setStyle(k); boards.forEach(draw); later(); paint() }
     else if (t?.dataset.unit) { const [k, v] = t.dataset.unit.split(':'); units[k] = v; save('sib-' + k, v); boards.forEach(draw); paint() }
-    else if (t?.dataset.chapter) { chapter = t.dataset.chapter; save('sib-chapter', chapter); sendChapter(); boards.forEach(draw); paint() }
+    else if (t?.dataset.chapter) { chapter = t.dataset.chapter; save('sib-chapter', chapter); sendChapter(); boards.forEach(draw); later(); paint() }
     else if (t?.dataset.style) { previewOpen = t.dataset.style !== 'lock'; setStyle(t.dataset.style) }
     else if (t && 'open' in t.dataset) { previewOpen = !previewOpen; paint() }
     else if (t?.dataset.tab) { previewTab = +t.dataset.tab; paint() }
@@ -364,7 +418,7 @@ export function setup(ctx) {
   menu.className = 'sib-menu'; menu.hidden = true
   menu.addEventListener('click', pick)
   menu.addEventListener('change', e => { if (e.target.type === 'color') { setColour(e.target.value); paint() } })
-  btn.addEventListener('click', e => { e.stopPropagation(); askName(); menu.hidden = !menu.hidden; paint() })
+  btn.addEventListener('click', e => { e.stopPropagation(); askName(); menu.hidden = !menu.hidden; if (!menu.hidden) askList(); paint() })
   const close = () => { menu.hidden = true }
   document.addEventListener('click', close)
   document.body.append(btn, menu)
@@ -413,6 +467,7 @@ export function setup(ctx) {
   try {
     tab = ctx.ui.registerDrawerTab({ id: 'looks', title: 'Infoboard', shortName: 'Board' })
     tab.root.addEventListener('click', pick)
+    askList()
     tab.root.addEventListener('change', e => { if (e.target.type === 'color') { setColour(e.target.value); paint() } })
     tab.onActivate?.(paint)
     paint()
@@ -443,6 +498,7 @@ export function setup(ctx) {
     later()
   })
   const offName = ctx.onBackendMessage(m => {
+    if (m?.type === 'list') { toc = m; paint(); return }
     if (m?.type !== 'name' || !m.name) return
     user = m.name
     save('sib-user', user)
@@ -455,7 +511,7 @@ export function setup(ctx) {
     clearTimeout(pending)
     pending = setTimeout(() => boards.forEach((b, id) => mount(id, b)), ms)
   }
-  const done = () => { generating = false; clearTimeout(stuck); later(400); setTimeout(later, 1500) }
+  const done = () => { generating = false; clearTimeout(stuck); later(400); setTimeout(later, 1500); setTimeout(askList, 1000) }
   const gen = [ctx.events.on('GENERATION_STARTED', () => { generating = true; clearTimeout(stuck); stuck = setTimeout(done, 180000) }),
     ctx.events.on('GENERATION_ENDED', done), ctx.events.on('GENERATION_STOPPED', done)]
   askName()

@@ -3,7 +3,24 @@ const PROMPT = "Always START each response with this status header on its own li
 
 const CHAPTER = `CHAPTER HEADING: Every response is a new webnovel chapter. The very first line, ABOVE the infoboard header, is exactly:
 <chaptertitle n="NUMBER">Chapter Name</chaptertitle>
-NUMBER is the previous chapter's number plus 1 (start at 1). Give a fresh, short title. Write no other chapter heading, HTML or otherwise. In the story, use webnovel / fan-translation formatting: short paragraphs and a centred separator such as * * * between scene changes.`
+NUMBER is the previous chapter's number plus 1 (start at 1). Give a fresh, short title. Write no other chapter heading, HTML or otherwise. In the story, use webnovel / fan-translation formatting: short paragraphs.`
+async function sendList(chatId, userId) {
+  try {
+    const all = await spindle.chat.getMessages(chatId)
+    const list = []
+    all.forEach(m => {
+      if (m.role === 'user' || m.is_user) return
+      const text = String(m.content ?? '')
+      const hit = text.match(/<chaptertitle n=["']?([^"'>]*)["']?>([\s\S]*?)<\/chaptertitle>/i) || text.match(/Chapter\s*(\d+)\s*<\/span>\s*<h2[^>]*>([\s\S]*?)<\/h2>/i)
+      if (hit) list.push({ id: m.id, n: hit[1], title: hit[2].trim() })
+    })
+    spindle.sendToFrontend({ type: 'list', chatId, list, ids: all.map(m => m.id) }, userId)
+  } catch (e) {
+    spindle.sendToFrontend({ type: 'list', chatId, error: String(e?.message || e) }, userId)
+  }
+}
+const BREAKS = `SCENE BREAKS: between scene changes or time jumps, put * * * alone on its own line, with a blank line before and after.`
+const breaks = new Map()
 const chapters = new Map()
 const HTMLCHAPTER = /<div style=['"]text-align:\s*center(?:(?!<\/div>)[\s\S])*?Chapter\s*(\d+)\s*<\/span>\s*<h2[^>]*>([\s\S]*?)<\/h2>(?:(?!<\/div>)[\s\S])*<\/div>/gi
 
@@ -29,6 +46,8 @@ const sendName = async (chatId, userId) => {
 }
 spindle.onFrontendMessage((m, userId) => {
   if (m?.type === 'name') sendName(m.chatId, userId)
+  if (m?.type === 'list') sendList(m.chatId, userId)
+  if (m?.type === 'breaks') breaks.set(userId, m.on)
   if (m?.type === 'chapter') chapters.set(userId, m.on)
 })
 
@@ -52,6 +71,7 @@ spindle.registerInterceptor(async (messages, context) => {
     spindle.log.info('Infoboard: could not fill in names: ' + e.message)
   }
   if (chapterOn) content = CHAPTER + '\n\n' + content
+  if (breaks.get(context.userId)) content += '\n\n' + BREAKS
   const at = Math.max(0, messages.length - 1)
   return {
     messages: [...messages.slice(0, at), { role: 'system', content }, ...messages.slice(at)],
