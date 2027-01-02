@@ -372,6 +372,19 @@ export function setup(ctx) {
   }
   // Lumiverse redraws what is inside the content element, so anything we add in there shifts its HTML around
   function contentOf(bubble, list) {
+    // themes have their own paragraphs in the header, so anchor on the Thought box and the longest paragraph
+    const toggle = [...bubble.querySelectorAll('*')].filter(el => !el.closest('[data-sib],p') && /^\s*(thought for|thinking|reasoning)\b/i.test(el.textContent) && el.textContent.trim().length < 40).pop()
+    const follows = el => !toggle || (toggle.compareDocumentPosition(el) & 4 && !toggle.contains(el))
+    const reply = list.filter(follows)
+    const main = reply.reduce((a, b) => b.matches('p') && b.textContent.length > (a?.textContent.length || 0) ? b : a, null) || reply[0]
+    if (toggle && main) {
+      let box = toggle
+      while (box !== bubble && !box.contains(main)) box = box.parentElement
+      const kids = [...box.children].filter(k => !k.matches('[data-sib]'))
+      const thought = kids.find(k => k.contains(toggle))
+      const end = kids.filter(k => k !== thought && reply.some(el => k === el || k.contains(el))).pop()
+      if (thought && end) return [thought, end, true]
+    }
     // "chrome" is everything on the card that is not the reply: reasoning box, avatar, name, buttons
     const chrome = el => /reason|think|thought/i.test([...el.attributes].map(a => a.value).join(' ')) || el.matches('[data-part="header"],[data-part="avatar"],[data-part="meta"],[data-part="actions"]') ||
       [el, ...el.querySelectorAll('img')].some(i => i.matches('img') && !i.closest('p,table,div[style*="background"],div[style*="border"],div[style*="max-width"]'))
@@ -380,7 +393,8 @@ export function setup(ctx) {
       while (el.parentElement && el.parentElement !== bubble && ![...el.parentElement.children].some(k => k !== el && !k.matches('[data-sib]') && chrome(k))) el = el.parentElement
       return el
     }
-    return [rootOf(list[0]), rootOf(list.at(-1))]
+    const top = rootOf(main || list[0])
+    return [top, rootOf(list.at(-1))]
   }
   const customHtml = bubble => [...bubble.querySelectorAll('[data-part="content"] *, div, table')].some(el => !el.closest('[data-sib]') && (el.shadowRoot || el.matches('table,div[style*="background"],div[style*="max-width"],div[style*="border"]')))
   // an HTML chapter heading written by an older prompt: the board goes right under it
@@ -465,7 +479,7 @@ export function setup(ctx) {
     if (!list.length) list = loose(bubble)
     // nothing rendered yet: wait for the next change instead of dropping to the bottom
     if (!list.length) return
-    const [top, bottom] = contentOf(bubble, list)
+    const [top, bottom, below] = contentOf(bubble, list)
     // drop leftover copies from before an edit
     bubble.querySelectorAll('[data-sib-card]').forEach(x => { if (x !== b.el && x !== b.foot) x.remove() })
     const fresh = !b.el
@@ -503,7 +517,7 @@ export function setup(ctx) {
     const end = ending && bottom.nextElementSibling === ending ? ending : bottom
     if (end.nextElementSibling !== b.foot) end.after(b.foot)
     // re-check the position every time, so a board that landed wrong gets moved
-    if (top.previousElementSibling !== b.el) top.before(b.el)
+    if ((below ? top.nextElementSibling : top.previousElementSibling) !== b.el) top[below ? 'after' : 'before'](b.el)
   }
 
   function setStyle(v) {
