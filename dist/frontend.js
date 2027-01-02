@@ -370,6 +370,16 @@ export function setup(ctx) {
     const kids = [...box.children].filter(k => !k.matches('[data-sib],style,script') && !/reason|think|thought/i.test([...k.attributes].map(a => a.value).join(' ')) && (k.textContent.trim() || k.shadowRoot || k.matches('img,iframe,svg') || k.querySelector('img,iframe,svg')))
     return [kids[0] || list[0], kids.at(-1) || list.at(-1)]
   }
+  // Lumiverse redraws what is inside the content element, so anything we add in there shifts its HTML around
+  function contentOf(bubble, list) {
+    const parts = [...bubble.querySelectorAll('[data-part="content"]')].filter(p => !p.closest('[data-sib]'))
+    if (parts.length) return [parts[0], parts.at(-1)]
+    let box = list[0].parentElement
+    while (box !== bubble && !list.every(el => box.contains(el))) box = box.parentElement
+    while (box !== bubble && box.parentElement !== bubble && !box.parentElement.querySelector(':scope > [data-part]')) box = box.parentElement
+    return box === bubble ? [list[0], list.at(-1)] : [box, box]
+  }
+  const customHtml = bubble => [...bubble.querySelectorAll('[data-part="content"] *, div, table')].some(el => !el.closest('[data-sib]') && (el.shadowRoot || el.matches('table,div[style*="background"],div[style*="max-width"],div[style*="border"]')))
   // an HTML chapter heading written by an older prompt: the board goes right under it
   const isHeading = el => {
     const root = el.shadowRoot || el
@@ -388,14 +398,15 @@ export function setup(ctx) {
     if (first && first.getAttribute('data-sib-drop') !== kind) first.setAttribute('data-sib-drop', kind)
     const last = list.filter(el => !list.some(o => o !== el && o.contains(el))).pop()
     const old = bubble.querySelector('.sib-end'), look = brkLook()
-    if (opts.end === 'on' && last && old && last.nextElementSibling === old && old.dataset.look === look) return
+    const after = last && contentOf(bubble, list)[1]
+    if (opts.end === 'on' && last && old && after.nextElementSibling === old && old.dataset.look === look) return
     old?.remove()
     if (opts.end !== 'on' || !last) return
     const x = document.createElement('div')
     x.className = `sib-ch sib-brk sib-end ${ART[look] ? look : ''}`
     x.setAttribute('data-sib', ''); x.dataset.look = look
     x.innerHTML = (ART[look]?.[1] || '◇ ◆ ◇') + '<small>To be continued</small>'
-    last.after(x)
+    after.after(x)
   }
   function sceneBreaks(bubble) {
     const want = breaks ? brkLook() : ''
@@ -404,7 +415,7 @@ export function setup(ctx) {
       if (x.dataset.look === want && old?.hasAttribute('data-sib-hidden')) return
       old?.removeAttribute('data-sib-hidden'); x.remove()
     })
-    if (!breaks) return
+    if (!breaks || customHtml(bubble)) return
     for (const el of blocks(bubble)) {
       if (el.closest('[style]:not([data-message-id]) [style]')) continue
       if (!(el.matches('hr') || (el.matches('p') && /^\s*([*◇◆⁂~]\s*){3,}$/.test(el.textContent)))) continue
@@ -451,10 +462,7 @@ export function setup(ctx) {
     if (!list.length) list = loose(bubble)
     // nothing rendered yet: wait for the next change instead of dropping to the bottom
     if (!list.length) return
-    let at = list.findIndex((el, i) => i < 5 && isHeading(el)), after = at >= 0
-    if (after) { if (list[at + 1]?.matches('h1,h2,h3')) at++; if (list[at + 1]?.matches('hr')) at++ }
-    const [top, bottom] = edges(bubble, list)
-    const ref = after ? outside(list[at], bubble) : top
+    const [top, bottom] = contentOf(bubble, list)
     // drop leftover copies from before an edit
     bubble.querySelectorAll('[data-sib-card]').forEach(x => { if (x !== b.el && x !== b.foot) x.remove() })
     const fresh = !b.el
@@ -488,10 +496,11 @@ export function setup(ctx) {
       })
       draw(b)
     }
-    const end = bottom
+    const ending = bubble.querySelector('.sib-end')
+    const end = ending && bottom.nextElementSibling === ending ? ending : bottom
     if (end.nextElementSibling !== b.foot) end.after(b.foot)
     // re-check the position every time, so a board that landed wrong gets moved
-    if ((after ? ref.nextElementSibling : ref.previousElementSibling) !== b.el) ref[after ? 'after' : 'before'](b.el)
+    if (top.previousElementSibling !== b.el) top.before(b.el)
   }
 
   function setStyle(v) {
