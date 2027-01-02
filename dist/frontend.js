@@ -372,12 +372,15 @@ export function setup(ctx) {
   }
   // Lumiverse redraws what is inside the content element, so anything we add in there shifts its HTML around
   function contentOf(bubble, list) {
-    const parts = [...bubble.querySelectorAll('[data-part="content"]')].filter(p => !p.closest('[data-sib]'))
-    if (parts.length) return [parts[0], parts.at(-1)]
-    let box = list[0].parentElement
-    while (box !== bubble && !list.every(el => box.contains(el))) box = box.parentElement
-    while (box !== bubble && box.parentElement !== bubble && !box.parentElement.querySelector(':scope > [data-part]')) box = box.parentElement
-    return box === bubble ? [list[0], list.at(-1)] : [box, box]
+    // "chrome" is everything on the card that is not the reply: reasoning box, avatar, name, buttons
+    const chrome = el => /reason|think|thought/i.test([...el.attributes].map(a => a.value).join(' ')) || el.matches('[data-part="header"],[data-part="avatar"],[data-part="meta"],[data-part="actions"]') ||
+      [el, ...el.querySelectorAll('img')].some(i => i.matches('img') && !i.closest('p,table,div[style*="background"],div[style*="border"],div[style*="max-width"]'))
+    // the outermost box around the text that holds no chrome; our cards go right before and after it
+    const rootOf = el => {
+      while (el.parentElement && el.parentElement !== bubble && ![...el.parentElement.children].some(k => k !== el && !k.matches('[data-sib]') && chrome(k))) el = el.parentElement
+      return el
+    }
+    return [rootOf(list[0]), rootOf(list.at(-1))]
   }
   const customHtml = bubble => [...bubble.querySelectorAll('[data-part="content"] *, div, table')].some(el => !el.closest('[data-sib]') && (el.shadowRoot || el.matches('table,div[style*="background"],div[style*="max-width"],div[style*="border"]')))
   // an HTML chapter heading written by an older prompt: the board goes right under it
