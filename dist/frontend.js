@@ -348,6 +348,28 @@ export function setup(ctx) {
       (el.matches('p,h1,h2,h3,h4,h5,h6,blockquote,ul,ol,pre,hr') || el.shadowRoot?.textContent.trim()) &&
       !el.closest('[data-sib],details') && !hidden(el))
   }
+  // replies built from other HTML may have no paragraphs at all: take anything with its own text
+  function loose(bubble) {
+    const thinking = p => { for (let el = p; el && el !== bubble; el = el.parentElement) if (/reason|think|thought/i.test([...el.attributes].map(a => a.value).join(' '))) return true; return false }
+    return [...bubble.querySelectorAll('*')].filter(el =>
+      !el.closest('[data-sib],[data-sib-hidden],style,script') && !thinking(el) &&
+      (el.matches('iframe,img,svg') || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())))
+  }
+  // never put our cards inside someone else's HTML box, where they can be clipped or collapsed
+  function outside(el, bubble) {
+    while (el.parentElement && el.parentElement !== bubble && el.parentElement.matches('[style],details,summary,table,thead,tbody,tr,td,th,figure,center,ul,ol,li,blockquote')) el = el.parentElement
+    return el
+  }
+  // the reply's outer edges: our cards go around the whole thing, never between pieces of someone's HTML
+  function edges(bubble, list) {
+    let box = list[0].parentElement
+    while (box !== bubble && !list.every(el => box.contains(el))) box = box.parentElement
+    // climb out of anyone else's HTML
+    for (let el = box; el && el !== bubble; el = el.parentElement)
+      if (el.matches('[style*="max-width"],[style*="background"],[style*="border"],table,details,figure,blockquote,ul,ol')) box = el.parentElement
+    const kids = [...box.children].filter(k => !k.matches('[data-sib],style,script') && !/reason|think|thought/i.test([...k.attributes].map(a => a.value).join(' ')) && (k.textContent.trim() || k.shadowRoot || k.matches('img,iframe,svg') || k.querySelector('img,iframe,svg')))
+    return [kids[0] || list[0], kids.at(-1) || list.at(-1)]
+  }
   // an HTML chapter heading written by an older prompt: the board goes right under it
   const isHeading = el => {
     const root = el.shadowRoot || el
@@ -360,7 +382,7 @@ export function setup(ctx) {
   // drop cap on the first narration paragraph, and the ending under the last block
   function extras(bubble) {
     const list = blocks(bubble).filter(el => !el.hasAttribute('data-sib-hidden'))
-    const first = opts.drop === 'on' ? list.find(el => el.matches('p') && /^[A-Za-z]/.test(el.textContent.trim()) && el.textContent.trim().length > 60) : null
+    const first = opts.drop === 'on' ? list.find(el => el.matches('p') && !el.closest('div[style] div[style]') && /^[A-Za-z]/.test(el.textContent.trim()) && el.textContent.trim().length > 60) : null
     bubble.querySelectorAll('[data-sib-drop]').forEach(el => { if (el !== first) el.removeAttribute('data-sib-drop') })
     const kind = chapter === 'gothic' ? 'gothic' : 'serif'
     if (first && first.getAttribute('data-sib-drop') !== kind) first.setAttribute('data-sib-drop', kind)
@@ -384,6 +406,7 @@ export function setup(ctx) {
     })
     if (!breaks) return
     for (const el of blocks(bubble)) {
+      if (el.closest('[style]:not([data-message-id]) [style]')) continue
       if (!(el.matches('hr') || (el.matches('p') && /^\s*([*◇◆⁂~]\s*){3,}$/.test(el.textContent)))) continue
       if (el.hasAttribute('data-sib-hidden')) continue
       const x = document.createElement('div')
@@ -424,16 +447,20 @@ export function setup(ctx) {
     if (!bubble) return
     sceneBreaks(bubble)
     extras(bubble)
-    const list = blocks(bubble).filter(el => !el.hasAttribute('data-sib-hidden'))
+    let list = blocks(bubble).filter(el => !el.hasAttribute('data-sib-hidden'))
+    if (!list.length) list = loose(bubble)
     // nothing rendered yet: wait for the next change instead of dropping to the bottom
     if (!list.length) return
     let at = list.findIndex((el, i) => i < 5 && isHeading(el)), after = at >= 0
     if (after) { if (list[at + 1]?.matches('h1,h2,h3')) at++; if (list[at + 1]?.matches('hr')) at++ }
-    const ref = list[after ? at : 0]
+    const [top, bottom] = edges(bubble, list)
+    const ref = after ? outside(list[at], bubble) : top
+    // drop leftover copies from before an edit
+    bubble.querySelectorAll('[data-sib-card]').forEach(x => { if (x !== b.el && x !== b.foot) x.remove() })
     const fresh = !b.el
     if (fresh) {
       b.el = document.createElement('div')
-      b.el.setAttribute('data-sib', '')
+      b.el.setAttribute('data-sib', ''); b.el.setAttribute('data-sib-card', '')
       b.el.addEventListener('click', e => {
         const s = e.target.closest('.sib-npc summary')
         if (s) { flags.npcOpen = !s.parentElement.open; save('sib-flags', JSON.stringify(flags)); e.stopPropagation(); return }
@@ -452,7 +479,7 @@ export function setup(ctx) {
     }
     if (!b.foot) {
       b.foot = document.createElement('div')
-      b.foot.setAttribute('data-sib', '')
+      b.foot.setAttribute('data-sib', ''); b.foot.setAttribute('data-sib-card', '')
       b.foot.addEventListener('click', e => {
         e.stopPropagation()
         if (!e.target.closest('summary')) return
@@ -461,7 +488,7 @@ export function setup(ctx) {
       })
       draw(b)
     }
-    const end = list.at(-1)
+    const end = bottom
     if (end.nextElementSibling !== b.foot) end.after(b.foot)
     // re-check the position every time, so a board that landed wrong gets moved
     if ((after ? ref.nextElementSibling : ref.previousElementSibling) !== b.el) ref[after ? 'after' : 'before'](b.el)
